@@ -89,6 +89,7 @@
 	#PsychMsg { color: #55606e; margin: 4px 0 2px 0; }
 	.pickRow { padding: 3px 4px; border-top: 1px solid #e3e8ef; cursor: pointer; }
 	.pickRow:hover { background: #eef5fc; }
+	.pickTel { white-space: nowrap; }
 	.sigBtn { font-size: 10px; padding: 1px 6px; margin: 0 2px 2px 0; cursor: pointer; border: 1px solid #8a97a8; background: #fff; border-radius: 3px; color: #1b2733; }
 	.sigBtn.on { background: #1f4e8c; border-color: #1f4e8c; color: #fff; }
 	#SigMsg { display: block; color: #a85b00; }
@@ -1021,7 +1022,7 @@ function cioDocTools() {
 }
 function cioDocRank(d) { return d.team ? (d.psych ? 0 : 1) : (d.psych ? 2 : 3); }
 function cioDocShow() {
-	var box = byId('PsychList'), find = byId('PsychFind'), words = [], parts, hits = [], i, j, d, ok, row, b, total, msg = '', shortList = false;
+	var box = byId('PsychList'), find = byId('PsychFind'), words = [], parts, hits = [], i, j, d, ok, row, b, total, msg = '', shortList = false, tel;
 	if (!box || !find) { return; }
 	while (box.firstChild) { box.removeChild(box.firstChild); }
 	cioDocHits = [];
@@ -1063,7 +1064,12 @@ function cioDocShow() {
 		b = document.createElement('b');
 		b.appendChild(document.createTextNode(d.name));
 		row.appendChild(b);
-		row.appendChild(document.createTextNode((d.spec !== '' ? '  -  ' + d.spec : '') + (d.team ? '  (in this chart)' : '') + (d.phone !== '' ? '  -  ' + d.phone : '  -  no phone number on file')));
+		row.appendChild(document.createTextNode((d.spec !== '' ? '  -  ' + d.spec : '') + (d.team ? '  (in this chart)' : '') + '  -  '));
+		/* the phone number is never split over two lines */
+		tel = document.createElement('span');
+		tel.className = 'pickTel';
+		tel.appendChild(document.createTextNode(d.phone !== '' ? d.phone : 'no phone number on file'));
+		row.appendChild(tel);
 		box.appendChild(row);
 	}
 	if (total === 0) { msg = 'No match in the specialist list. The name and phone number can be typed into the boxes.'; }
