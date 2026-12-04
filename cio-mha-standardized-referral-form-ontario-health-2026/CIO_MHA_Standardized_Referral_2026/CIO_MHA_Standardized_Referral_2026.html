@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta name="description" content="Central Intake Ontario Mental Health and Addictions (CIO MHA) Standardized Referral Form v2.1, Ontario Health, August 17 2026">
+<meta name="keywords" content="CIO MHA, Central Intake Ontario, Mental Health, Addictions, Ontario Health, referral, ON, Ontario">
+<title>CIO MHA Standardized Referral Form v2.1</title>
+<!--
+	CIO MHA Standardized Referral Form (digital fillable v2.1, August 17 2026) - Ontario Health
+	Source: https://one-link.ca/wp-content/uploads/2026/08/CIO-MHA-Standardized-Referral-Form-digital-fillable-v2.1_Aug-17-2026.pdf
+
+	eForm for OSCAR 19 and CARLOS EMR. Classic layout: one background image per page, inputs placed over it.
+	Page geometry: 816 x 1056 px (8.5 x 11 in at 96 px per inch), so the form prints at true size.
+
+	Pages (class on the page div / what it is):
+		pgInfo  Information for Referring Providers (page 1 of the PDF). Left out unless ticked in the panel.
+		pgA     Sections A, B and C
+		pgB     Reason for Referral, Services Requested, Sections D, E and F
+		pgG     Section G, Additional Eating Disorders Questions. Added when Eating Concerns is ticked.
+
+	Conventions used here:
+	- Check boxes are readonly text inputs of class Xbox holding an X. Class Radio makes a box exclusive within
+	  the group named by the part of its id before the underscore.
+	- Every stored field name is 30 characters or less (limit of the eform_values table).
+	- Do not use apostrophes in visible text (use &#8217;), and no backslashes or dollar signs in the script.
+	- The provider signature stamp is the usual eForm image named after the provider number. Its file name is
+	  put together in the script on purpose: see cioSigApply().
+-->
+<style type="text/css" media="all">
+	html, body { margin: 0; padding: 0; }
+	body { font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; background: #fff; }
+	form { margin: 0; padding: 0; }
+
+	/* ----- pages ----- */
+	.eformPage { position: relative; width: 816px; height: 1054px; overflow: hidden; margin: 0; padding: 0; background: #fff; page-break-after: always; }
+	.eformPage .bg { position: absolute; left: 0; top: 0; width: 816px; height: 1056px; border: 0; }
+	.tx, .Xbox, .hit, .ov { position: absolute; margin: 0; }
+
+	/* ----- fields ----- */
+	input.tx, textarea.tx {
+		-webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
+		border: 0; padding: 0 3px; outline: none; border-radius: 0;
+		font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #000; background: transparent;
+	}
+	textarea.tx { padding: 1px 3px; line-height: 1.15; resize: none; overflow: hidden; }
+	input.Xbox {
+		-webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
+		width: 13px; height: 13px; border: 0; padding: 0; outline: none; border-radius: 2px;
+		font: bold 11px/13px Arial, Helvetica, sans-serif; text-align: center; color: #000;
+		background: transparent; cursor: pointer;
+	}
+	.hit { cursor: pointer; border-radius: 2px; }
+	#HubLine { font-size: 10px; line-height: 13px; color: #000; }
+	#HubLine1 { font-weight: bold; }
+	#SigBox img { position: absolute; left: 0; bottom: 0; max-width: 295px; max-height: 64px; border: 0; }
+	input.sigTyped { font-family: "Segoe Script", "Brush Script MT", "Lucida Handwriting", cursive; font-style: italic; }
+
+	/* ----- screen only helpers ----- */
+	#ControlPanel, #BottomButtons {
+		-webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;
+		width: 816px; margin: 0 0 10px 0; padding: 9px 12px; background: #f6f8fb; color: #1b2733;
+		border: 1px solid #b8c4d6; border-left: 5px solid #1f4e8c; font-size: 12px; line-height: 17px;
+	}
+	#ControlPanel .cpTitle { font-size: 15px; font-weight: bold; color: #1f4e8c; margin: 0 0 4px 0; }
+	#ControlPanel .cpTitle span { font-size: 11px; font-weight: normal; color: #55606e; }
+	#ControlPanel table { border-collapse: collapse; width: 100%; }
+	#ControlPanel td { padding: 3px 0; vertical-align: top; font-size: 12px; }
+	#ControlPanel td.cpLabel { width: 92px; font-weight: bold; white-space: nowrap; }
+	#ControlPanel select, #ControlPanel input[type=button], #BottomButtons input, .sigBtn { font-family: Arial, Helvetica, sans-serif; font-size: 12px; }
+	#ControlPanel input[type=button] { padding: 2px 8px; margin: 0 4px 0 0; cursor: pointer; }
+	#ControlPanel label { margin-right: 14px; white-space: nowrap; cursor: pointer; }
+	#ControlPanel .hint { color: #55606e; }
+	#HubSelect.req { outline: 2px solid #d9534f; }
+	.chip { display: inline-block; border: 1px solid #2c6fb7; color: #1d4f85; background: #eef5fc; border-radius: 10px; padding: 1px 9px; margin: 3px 6px 2px 0; cursor: pointer; white-space: nowrap; }
+	.lnk { color: #a32018; text-decoration: underline; cursor: pointer; margin-right: 9px; white-space: nowrap; }
+	.ok { color: #1a7f37; font-weight: bold; }
+	.todo { color: #8a1f17; font-weight: bold; }
+	.warn { color: #a85b00; }
+	#BottomButtons input[type=text] { width: 420px; padding: 2px 4px; }
+	#BottomButtons input[type=submit], #BottomButtons input[type=button] { padding: 4px 16px; margin: 0 6px 0 0; cursor: pointer; }
+	#BottomButtons input[type=submit] { font-weight: bold; }
+	#BottomButtons .credit { margin-top: 8px; font-size: 10px; line-height: 13px; color: #55606e; }
+	#SigTools { position: absolute; font-size: 10px; line-height: 14px; color: #55606e; }
+	#PsychTools { position: absolute; white-space: nowrap; }
+	#PsychTools input { font-size: 10px; padding: 0 5px; margin: 0 3px 0 0; cursor: pointer; }
+	#PsychPick { position: absolute; z-index: 40; background: #ffffff; border: 1px solid #2c6fb7; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+		padding: 6px 8px; font-family: Arial, Helvetica, sans-serif; font-size: 12px; color: #1b2430; }
+	#PsychFind { width: 250px; font-size: 12px; padding: 2px 4px; margin-right: 6px; }
+	#PsychMsg { color: #55606e; margin: 4px 0 2px 0; }
+	.pickRow { padding: 3px 4px; border-top: 1px solid #e3e8ef; cursor: pointer; }
+	.pickRow:hover { background: #eef5fc; }
+	.sigBtn { font-size: 10px; padding: 1px 6px; margin: 0 2px 2px 0; cursor: pointer; border: 1px solid #8a97a8; background: #fff; border-radius: 3px; color: #1b2733; }
+	.sigBtn.on { background: #1f4e8c; border-color: #1f4e8c; color: #fff; }
+	#SigMsg { display: block; color: #a85b00; }
+	#SigPadBox { position: absolute; z-index: 30; padding: 10px; background: #fff; border: 2px solid #1f4e8c; font-size: 12px; }
+	#SigPad { display: block; width: 600px; height: 150px; margin: 6px 0; border: 1px solid #55606e; background: #fff; cursor: crosshair; touch-action: none; -ms-touch-action: none; }
+	#SigPadBox input { font-size: 12px; padding: 3px 10px; margin-right: 6px; cursor: pointer; }
+</style>
+<style type="text/css" media="screen">
+	body { background: #e6e9ee; }
+	.eformPage { margin: 0 0 10px 0; }
+	input.tx, textarea.tx { background: rgba(150, 195, 255, 0.22); }
+	input.tx:hover, textarea.tx:hover { background: rgba(150, 195, 255, 0.40); }
+	input.tx.req, textarea.tx.req { background: rgba(255, 170, 170, 0.34); }
+	input.tx:focus, textarea.tx:focus { background: rgba(255, 252, 200, 0.92); box-shadow: 0 0 0 1px #2a6fd6; }
+	input.Xbox { background: rgba(255, 214, 64, 0.42); }
+	input.Xbox.req { background: rgba(255, 140, 140, 0.55); }
+	input.Xbox:hover, .hit:hover { background: rgba(255, 190, 20, 0.40); }
+	input.Xbox:focus { box-shadow: 0 0 0 2px #2a6fd6; }
+	input.tx.carried, textarea.tx.carried, input.Xbox.carried { box-shadow: 0 0 0 2px #2e9e5b; }
+	input.Xbox.fromChart { box-shadow: 0 0 0 2px #2c6fb7; }
+	input.tx.tooLong, textarea.tx.tooLong { box-shadow: 0 0 0 2px #e67e00; }
+</style>
+<style type="text/css" media="all">
+	#inc_info_page:not([value="X"]) ~ div.pgInfo { display: none; }
+	#inc_section_g:not([value="X"]) ~ div.pgG { display: none; }
+</style>
+<style type="text/css" media="print">
+	@page { size: 8.5in 11in; margin: 0; }
+	body { background: #fff; }
+	.DoNotPrint, .hit { display: none !important; }
+	/* CARLOS pins an advisory notice to the top of the window; it must never land on the printed referral */
+	#carlos-eform-timer-compat-error { display: none !important; }
+	.eformPage { margin: 0; }
+	input.tx, textarea.tx, input.Xbox { background: transparent !important; box-shadow: none !important; }
+	/* OSCAR 19 adds its confidentiality line after the form on anything printed from the browser. The line is
+	   kept, in the bottom margin of the last page, so that it does not take a sheet of its own. */
+	body { position: relative; }
+	p.yesprint { position: absolute; left: 0; bottom: 2px; width: 816px; margin: 0; padding: 0; text-align: center; font-size: 7px; line-height: 9px; color: #333; }
+	p.yesprint br { display: none; }
+	p.yesprint b { font-weight: normal; margin: 0 3px; }
+</style>
+
+<!-- jQuery is needed only by the EMR print and fax controls below; the form itself does not use it.
+     The OSCAR 19 print control refuses jQuery older than 1.7.1, so the copies OSCAR 19 has shipped are
+     tried newest first (the first two are what the OSCAR 19 eForm generator writes). CARLOS serves its
+     own copy for the first one. A copy that is missing is skipped.
+     The paths start from the EMR eform folder, so they are used only when the page is shown from that
+     folder. When OSCAR 19 turns a saved referral into a PDF on the server (its PDF and Fax buttons) it
+     loads this page from another folder: there the same paths lead nowhere, and a file that cannot be
+     found makes OSCAR 19 give up on the whole PDF. Nothing is fetched in that case. The two controls then
+     find no jQuery and each raise a message meant for a person; with nobody there to read it, it is dropped. -->
+<script type="text/javascript">
+var cioFolders = String(window.location.pathname).split('/');
+var cioOnScreen = cioFolders.length > 1 && cioFolders[cioFolders.length - 2] === 'eform';
+function cioNeedsJQuery(src) {
+	if (cioOnScreen && !window.jQuery) { document.write(unescape('%3Cscript type="text/javascript" src="' + src + '"%3E%3C/script%3E')); }
+}
+if (!cioOnScreen) { window.alert = function () { }; }
+cioNeedsJQuery('../library/jquery/jquery-3.6.4.min.js');
+</script>
+<script type="text/javascript">cioNeedsJQuery('../js/jquery-1.12.3.js');</script>
+<script type="text/javascript">cioNeedsJQuery('../library/jquery/jquery-1.12.0.min.js');</script>
+<script type="text/javascript">cioNeedsJQuery('../js/jquery-1.7.1.min.js');</script>
+<script type="text/javascript">cioNeedsJQuery('${oscar_javascript_path}jquery/jquery-1.4.2.js');</script>
+<script type="text/javascript" src="${oscar_javascript_path}eforms/printControl.js"></script>
+<script type="text/javascript" src="${oscar_javascript_path}eforms/faxControl.js"></script>
+
+<script type="text/javascript">
+/* ==========================================================================================
+   CIO MHA Standardized Referral Form v2.1 - eForm logic
+
+   Notes for whoever maintains this form:
+   - Plain ES5 only (no arrow functions, let/const, template strings) and no jQuery calls, so the same
+     file runs in OSCAR 19 (including its server side PDF and fax rendering) and in CARLOS EMR.
+   - Do not use backslashes or dollar signs in this script and do not use apostrophes in visible text
+     (use &#8217; in HTML). Some OSCAR upload paths mangle them.
+   - Check boxes are text inputs of class Xbox that hold an X. Boxes of class Radio are exclusive
+     within the group named by the part of their id before the underscore (Gender_Male, Gender_Female).
+   - Nothing here is needed at submit time: every hidden field is kept current while the form is edited.
+   ========================================================================================== */
+var needToConfirm = false;
+var cioStarted = false;
+var cioInternal = false;
+var cioStampPrefix = 'consult' + '_sig_';
+var cioSigProbe = false;
+var cioBmiManual = false;
+var cioLastPcp = '';
+var cioAutoSubject = '';
+var cioFaxWanted = '';
+var cioFaxLast = '';
+var cioFaxTries = 0;
+var cioPg = { info: null, a: null, b: null, g: null };
+var cioChart = { meds: '', pmh: '', wt: '', ht: '', hr: '', bp: '', wtDate: '', htDate: '', hrDate: '', bpDate: '',
+	lmp: '', lmpDate: '', growth: '', concerns: '', dx: '', demo: '', alias: '', pronoun: '', lastDate: '', contacts: [], psych: null, suggest: [], carried: 0 };
+var cioAuto = [];
+var cioHintList = [];
+var cioVitalsSnap = '';
+var cioTicked = [];
+var cioTouched = {};
+var cioIsNew = false;
+var cioChartState = '';
+var cioAutoSig = '';
+var cioDocs = [];
+var cioDocHits = [];
+/* Words in the chart problem lists that tick a box: [box, words, words that rule an entry out].
+   A trailing * allows any ending; everything else must be a whole word. Kept narrow on purpose and checked
+   against the ICD-9 wording the EMR disease registry uses: a missed tick costs one click, a wrong tick
+   could mislead the hub. Bipolar is listed before depressive so that bipolar depression ticks one box. */
+var cioRules = [
+	['con_anxiety', ['anxiety', 'panic', 'gad', 'phobia', 'phobias', 'phobic', 'agoraphobi*']],
+	['con_emotional', ['emotional dysregulation', 'emotion dysregulation', 'emotionally dysregulated', 'affect dysregulation']],
+	['con_bipolar', ['bipolar', 'bipol', 'mania', 'manic', 'hypomani*']],
+	['con_depressive', ['depression', 'depressive', 'depressed', 'depress', 'dysthymi*', 'low mood', 'mdd']],
+	['con_ocd', ['obsessive-compulsive', 'obsessive compulsive', 'obsessions', 'ocd'], ['personality']],
+	['con_psychotic', ['psychosis', 'psychotic', 'schizophren*', 'schizoaff*', 'schizo', 'delusional*', 'paranoid state*', 'hallucinat*'],
+		['depress', 'affective', 'senil', 'arterioscler', 'alcohol', 'drug', 'childhood', 'chld', 'disintegrative', 'personality', 'nonpsychotic']],
+	['con_first_episode', ['first episode psychosis', 'first episode of psychosis', 'first-episode psychosis', 'fep']],
+	['con_trauma', ['ptsd', 'cptsd', 'c-ptsd', 'posttraumatic stress', 'post-traumatic stress', 'post traumatic stress', 'posttraum stress']],
+	['con_personality', ['personality disorder*', 'borderline personality', 'bpd', 'paranoid personality', 'schizoid personality',
+		'schizotypal personality', 'antisocial personality', 'narcissistic personality', 'histrionic personality', 'avoidant personality',
+		'dependent personality', 'compulsive personality']],
+	['con_dementia', ['dementia*', 'alzheimer*']],
+	['con_substance', ['alcohol dependence', 'alcohol depend', 'alcohol abuse', 'alcohol use disorder', 'alcoholism', 'drug dependence',
+		'drug depend', 'drug abuse', 'substance use', 'substance abuse', 'substance dependence', 'polysubstance', 'opioid dependence',
+		'opioid type dependence', 'opioid abuse', 'opioid use disorder', 'cocaine dependence', 'cocaine depend', 'cocaine abuse',
+		'cocaine use', 'cannabis dependence', 'cannabis abuse', 'cannabis use disorder', 'amphetamine dependence', 'amphetamine abuse',
+		'methamphetamine', 'crystal meth', 'hallucinogen dependence', 'hallucinogen abuse', 'barbiturate dependence', 'barbiturate abuse',
+		'addiction'], ['tobacco', 'nicotine', 'antidepressant', 'gambl', 'gaming', 'internet']],
+	['con_eating', ['anorexia nervosa', 'bulimi*', 'eating disorder*', 'binge eating', 'arfid']],
+	['con_coping', ['adjustment disorder*', 'adjustment reaction*', 'grief', 'bereavement']],
+	['con_behav_addiction', ['gambling', 'gaming disorder', 'gaming addiction', 'internet addiction']],
+	['acc_hearing', ['hearing loss', 'deaf', 'deafness', 'hard of hearing', 'hearing impair*', 'hearing aid*'], ['ischemic']],
+	['acc_vision', ['blindness', 'legally blind', 'low vision', 'visual impairment', 'visually impaired', 'vision loss', 'both eyes blind',
+		'profound blind'], ['night', 'one eye', '1 eye', 'colour', 'color', 'transient']],
+	['acc_falls', ['recurrent falls', 'frequent falls', 'multiple falls', 'fall risk', 'falls risk', 'risk of falls', 'high risk for falls']],
+	['acc_mobility', ['wheelchair', 'paraplegi*', 'quadriplegi*', 'tetraplegi*', 'impaired mobility', 'mobility impairment', 'reduced mobility',
+		'mobility aid', 'uses walker', 'uses a walker', 'rollator', 'amputation leg', 'amputat leg', 'leg amputation',
+		'below knee amputation', 'above knee amputation'], ['fall from']]
+];
+/* Offered as a one-click suggestion, never ticked: the chart cannot say whether this is still current. */
+var cioSuggestRules = [
+	['pregnant', ['pregnan*', 'preg', 'postpartum', 'post-partum', 'post partum', 'antepartum'],
+		['ectopic', 'tubal', 'abdominal', 'ovarian', 'molar', 'abort', 'miscarr', 'test', 'prevent', 'contracept', 'terminat', 'deliv', '-del']]
+];
+/* an entry that says any of these is left alone */
+var cioNeg = [' no ', ' not ', ' denies ', ' denied ', 'r/o', 'rule out', 'ruled out', 'family', 'fhx', 'fam hx', 'resolved',
+	'remiss', 'history of', 'hx of', 'h/o', '?', 'screen', 'poison', 'pois-', 'adv eff', 'fetus', 'newborn'];
+var cioPad = { on: false, has: false, x: 0, y: 0, minX: 0, minY: 0, maxX: 0, maxY: 0 };
+
+/* key, region, hub name, phone, fax (from page 1 of the form; East lists no fax number) */
+var cioHubs = [
+	['central', 'Central', 'Central Intake Ontario Central MHA Hub', '905-338-4123', '905-338-2878'],
+	['east', 'East', 'Central Intake Ontario East MHA Hub', '833-527-8207', ''],
+	['northeast', 'North East', 'Central Intake Ontario North East MHA Hub', '855-276-6313', '705-476-6136'],
+	['northwest', 'North West', 'Central Intake Ontario North West MHA Hub', '807-624-3400', '807-624-3525'],
+	['toronto', 'Toronto', 'Central Intake Ontario Toronto MHA Hub', '416-535-8501, option 2', '855-683-0146'],
+	['west', 'West', 'Central Intake Ontario West MHA Hub', '844-437-3247', '844-437-3329']
+];
+
+var cioConcerns = ['con_anxiety', 'con_emotional', 'con_bipolar', 'con_depressive', 'con_ocd', 'con_coping',
+	'con_behav_addiction', 'con_psychotic', 'con_first_episode', 'con_trauma', 'con_personality',
+	'con_dementia', 'con_substance', 'con_eating', 'con_other'];
+var cioRisks = ['risk_others', 'risk_legal', 'risk_suicidal', 'risk_selfharm', 'risk_housing', 'risk_other'];
+var cioWcm = ['wcm_restrict', 'wcm_binge', 'wcm_vomit', 'wcm_laxative', 'wcm_exercise', 'wcm_chew',
+	'wcm_dietpills', 'wcm_other'];
+var cioSectionG = ['EDTreatment_Yes', 'EDTreatment_No', 'ed_treatment_text', 'ed_weight', 'ed_height', 'ed_bmi',
+	'ed_lowest_weight', 'ed_heart_rate', 'ed_reading_date', 'ed_bp', 'ed_lmp',
+	'wcm_restrict', 'wcm_restrict_text', 'wcm_binge', 'wcm_binge_text', 'wcm_vomit', 'wcm_vomit_text',
+	'wcm_laxative', 'wcm_laxative_text', 'wcm_exercise', 'wcm_exercise_text', 'wcm_chew', 'wcm_chew_text',
+	'wcm_dietpills', 'wcm_dietpills_text', 'wcm_other', 'wcm_other_text'];
+
+/* typing in the first field ticks the second box */
+var cioAutoTick = [
+	['pronouns_other_text', 'Pronouns_Other'], ['language_other_text', 'Language_Other'],
+	['alt_contact_name', 'alt_contact'], ['alt_contact_relationship', 'alt_contact'], ['alt_contact_phone', 'alt_contact'],
+	['unsafe_contact_text', 'unsafe_contact'], ['psych_name', 'psych_followed'], ['psych_phone', 'psych_followed'],
+	['mha_support_text', 'mha_support'], ['priority_urgent_reason', 'Priority_Urgent'],
+	['pregnant_text', 'pregnant'], ['recent_hosp_text', 'recent_hosp'],
+	['con_substance_text', 'con_substance'], ['con_other_text', 'con_other'], ['svc_other_text', 'svc_other'],
+	['role_other_text', 'Role_Other'], ['ed_treatment_text', 'EDTreatment_Yes'],
+	['wcm_restrict_text', 'wcm_restrict'], ['wcm_binge_text', 'wcm_binge'], ['wcm_vomit_text', 'wcm_vomit'],
+	['wcm_laxative_text', 'wcm_laxative'], ['wcm_exercise_text', 'wcm_exercise'], ['wcm_chew_text', 'wcm_chew'],
+	['wcm_dietpills_text', 'wcm_dietpills'], ['wcm_other_text', 'wcm_other']
+];
+
+/* ---------- small helpers ---------- */
+function byId(id) { return document.getElementById(id); }
+function cioTrim(s) {
+	s = String(s === null || s === undefined ? '' : s);
+	var a = 0, b = s.length;
+	while (a < b && s.charCodeAt(a) <= 32) { a++; }
+	while (b > a && s.charCodeAt(b - 1) <= 32) { b--; }
+	return s.substring(a, b);
+}
+function cioVal(id) { var e = byId(id); return e ? cioTrim(e.value) : ''; }
+function cioSet(id, v) { var e = byId(id); if (e && e.value !== v) { e.value = v; } }
+function cioHas(el, c) { return !!el && (' ' + (el.className || '') + ' ').indexOf(' ' + c + ' ') > -1; }
+function cioAdd(el, c) { if (el && !cioHas(el, c)) { el.className = el.className ? el.className + ' ' + c : c; } }
+function cioDrop(el, c) {
+	if (!el || !cioHas(el, c)) { return; }
+	var parts = el.className.split(' '), out = [], i;
+	for (i = 0; i < parts.length; i++) { if (parts[i] !== '' && parts[i] !== c) { out.push(parts[i]); } }
+	el.className = out.join(' ');
+}
+function cioOn(el, type, fn) { if (el && el.addEventListener) { el.addEventListener(type, fn, false); } }
+function cioFire(el, type) {
+	if (!el) { return; }
+	cioInternal = true;
+	try {
+		var ev = document.createEvent('HTMLEvents');
+		ev.initEvent(type, true, false);
+		el.dispatchEvent(ev);
+	} catch (err) { }
+	cioInternal = false;
+}
+function cioIsX(id) { return cioVal(id) !== ''; }
+function cioSetX(id, on) { cioSet(id, on ? 'X' : ''); }
+function cioAnyX(ids) { var i; for (i = 0; i < ids.length; i++) { if (cioIsX(ids[i])) { return true; } } return false; }
+function cioFields() {
+	var f = byId('FormName'), out = [], tags = ['input', 'textarea'], t, list, i;
+	for (t = 0; t < tags.length; t++) {
+		list = f.getElementsByTagName(tags[t]);
+		for (i = 0; i < list.length; i++) { out.push(list[i]); }
+	}
+	return out;
+}
+function cioGroup(prefix) {
+	var all = byId('FormName').getElementsByTagName('input'), out = [], i;
+	for (i = 0; i < all.length; i++) {
+		if (cioHas(all[i], 'Radio') && all[i].id.indexOf(prefix) === 0) { out.push(all[i]); }
+	}
+	return out;
+}
+function cioGroupIds(prefix) { var g = cioGroup(prefix), out = [], i; for (i = 0; i < g.length; i++) { out.push(g[i].id); } return out; }
+function cioGroupValue(prefix) {
+	var g = cioGroup(prefix), i;
+	for (i = 0; i < g.length; i++) { if (cioTrim(g[i].value) !== '') { return g[i].id.substring(prefix.length); } }
+	return '';
+}
+function cioSelectRadio(id) {
+	var el = byId(id), g, i;
+	if (!el) { return; }
+	g = cioGroup(id.substring(0, id.indexOf('_') + 1));
+	for (i = 0; i < g.length; i++) { g[i].value = ''; }
+	el.value = 'X';
+}
+
+/* ---------- check boxes ---------- */
+function cioToggle(el) {
+	var on = cioTrim(el.value) === '', g, i;
+	if (cioHas(el, 'Radio')) { g = cioGroup(el.id.substring(0, el.id.indexOf('_') + 1)); for (i = 0; i < g.length; i++) { cioDrop(g[i], 'carried'); } }
+	if (cioHas(el, 'Radio')) { for (i = 0; i < g.length; i++) { cioDrop(g[i], 'fromChart'); } }
+	cioDrop(el, 'carried');
+	cioDrop(el, 'fromChart');
+	/* an answer somebody has clicked is theirs: nothing read from the chart later may change it */
+	cioTouched[el.id] = true;
+	if (cioHas(el, 'Radio')) { cioTouched[el.id.substring(0, el.id.indexOf('_') + 1)] = true; }
+	if (cioHas(el, 'Radio')) {
+		if (on) { cioSelectRadio(el.id); } else { el.value = ''; }
+	} else {
+		el.value = on ? 'X' : '';
+	}
+	cioAfterToggle(el.id, on);
+	needToConfirm = true;
+	cioRefresh();
+}
+function cioAfterToggle(id, on) {
+	if (id === 'pcp_same') {
+		if (on) {
+			cioSetX('pcp_none', false);
+			if (cioVal('pcp_name') !== '' && cioVal('pcp_name') !== cioVal('ref_name')) { cioLastPcp = cioVal('pcp_name'); }
+			cioSet('pcp_name', cioVal('ref_name'));
+		} else if (cioVal('pcp_name') === cioVal('ref_name') && cioLastPcp !== '') {
+			cioSet('pcp_name', cioLastPcp);
+		}
+		cioFit(byId('pcp_name'));
+	} else if (id === 'pcp_none') {
+		if (on) {
+			cioSetX('pcp_same', false);
+			if (cioVal('pcp_name') !== '') { cioLastPcp = cioVal('pcp_name'); cioSet('pcp_name', ''); }
+		} else if (cioVal('pcp_name') === '' && cioLastPcp !== '') {
+			cioSet('pcp_name', cioLastPcp);
+		}
+	} else if (id === 'con_eating') {
+		if (on) {
+			/* Section G opens with the latest vitals from the chart already in it */
+			if (cioHasVitals() && !cioSectionGHasData()) { cioFillVitals(); cioVitalsSnap = cioSnapG(); }
+		} else if (cioVitalsSnap !== '' && cioSnapG() === cioVitalsSnap) {
+			/* ticked by mistake: take the untouched chart vitals out again so Section G is dropped */
+			cioClearG();
+		}
+		cioAutoSectionG();
+	} else if (id.indexOf('svc_psy_') === 0 && on) {
+		cioSetX('svc_psychiatry', true);
+	} else if (id === 'Role_PCP' && on && cioVal('pcp_name') === '' && !cioIsX('pcp_none')) {
+		cioSetX('pcp_same', true);
+		cioSet('pcp_name', cioVal('ref_name'));
+	}
+}
+
+/* ---------- events ---------- */
+function cioClick(e) {
+	e = e || window.event;
+	var t = e.target || e.srcElement, box, n;
+	if (!t) { return; }
+	if (cioHas(t, 'Xbox')) {
+		cioToggle(t);
+	} else if (cioHas(t, 'hit')) {
+		box = byId(t.getAttribute('data-for'));
+		if (box) { cioToggle(box); try { box.focus(); } catch (err) { } }
+	} else if (cioHas(t, 'lnk')) {
+		cioGo(t.getAttribute('data-go'));
+	} else if (cioHas(t, 'chip')) {
+		cioUseHint(parseInt(t.getAttribute('data-use'), 10));
+	} else {
+		for (n = 0; n < 3 && t && t.getAttribute; n++) {
+			if (cioHas(t, 'pickRow')) { cioDocPick(parseInt(t.getAttribute('data-pick'), 10)); break; }
+			t = t.parentNode;
+		}
+	}
+}
+function cioKeyDown(e) {
+	e = e || window.event;
+	var t = e.target || e.srcElement, k = e.keyCode || e.which, stop = false;
+	if (!t || !t.tagName) { return true; }
+	if (t.id === 'PsychFind') {
+		if (k === 13) { cioDocPick(0); stop = true; }
+		else if (k === 27) { cioDocClose(); stop = true; }
+	} else if (cioHas(t, 'Xbox')) {
+		if (k === 32 || k === 13 || k === 88) { cioToggle(t); stop = true; }
+		else if ((k === 8 || k === 46) && cioTrim(t.value) !== '') { cioToggle(t); stop = true; }
+		else if (k === 8) { stop = true; }
+	} else if (k === 13 && t.tagName.toUpperCase() === 'INPUT' && (t.type === 'text' || t.type === 'checkbox')) {
+		stop = true; /* Enter in a one line field must not submit the referral */
+	}
+	if (stop) {
+		if (e.preventDefault) { e.preventDefault(); }
+		e.returnValue = false;
+		return false;
+	}
+	return true;
+}
+function cioInput(e) {
+	e = e || window.event;
+	var t = e.target || e.srcElement, i, id;
+	if (cioInternal || !t || !t.tagName || cioHas(t, 'Xbox')) { return; }
+	id = t.id || '';
+	if (id === 'HubSelect' || id === 'IncInfo' || id === 'IncG') { return; }
+	if (id === 'PsychFind') {
+		/* the list is redrawn while typing only: redrawing on the change event, which fires as the mouse goes
+		   down on a row, would take that row away before the click lands */
+		if (e.type !== 'change') { cioDocShow(); }
+		return;
+	}
+	needToConfirm = true;
+	/* a field somebody has typed in is theirs: nothing read from the chart later may refill it */
+	cioTouched[id] = true;
+	cioDrop(t, 'carried');
+	if (cioTrim(t.value) !== '') {
+		for (i = 0; i < cioAutoTick.length; i++) {
+			if (cioAutoTick[i][0] === id) {
+				if (cioHas(byId(cioAutoTick[i][1]), 'Radio')) { cioSelectRadio(cioAutoTick[i][1]); }
+				else { cioSetX(cioAutoTick[i][1], true); }
+			}
+		}
+	}
+	if (id === 'ed_bmi') { cioBmiManual = cioTrim(t.value) !== ''; }
+	if (id === 'ed_weight' || id === 'ed_height' || id === 'ed_bmi') { cioBmi(); }
+	if (id === 'ref_name' && cioIsX('pcp_same')) { cioSet('pcp_name', cioVal('ref_name')); cioFit(byId('pcp_name')); }
+	if (id === 'ref_name' && cioVal('sig_mode') === 'typed' && cioAutoSig !== '' && cioVal('sig_typed') === cioAutoSig) {
+		/* the typed signature line follows the provider name until somebody edits the line itself */
+		cioAutoSig = 'Electronically signed by ' + cioVal('ref_name');
+		cioSet('sig_typed', cioAutoSig);
+		cioFit(byId('sig_typed'));
+	}
+	if (id === 'pcp_name') {
+		/* a name typed over the copied one is somebody else: the two PCP boxes no longer hold */
+		if (cioIsX('pcp_same') && cioVal('pcp_name') !== cioVal('ref_name')) { cioSetX('pcp_same', false); }
+		if (cioIsX('pcp_none') && cioVal('pcp_name') !== '') { cioSetX('pcp_none', false); }
+	}
+	if (id === 'pt_dob' && cioIsNew && !cioTouched.child_youth) { cioDobChanged(); }
+	if (id.indexOf('ed_') === 0 || id.indexOf('wcm_') === 0) { cioNoteSectionG(); }
+	cioFit(t);
+	cioRefresh();
+}
+function confirmExit() {
+	if (needToConfirm) { return 'This referral has changes that are not saved yet.'; }
+}
+function releaseDirtyFlag() { needToConfirm = false; }
+
+/* ---------- text that must fit its printed box ---------- */
+function cioOver(el) {
+	if (el.tagName.toUpperCase() === 'TEXTAREA') { return el.scrollHeight > el.clientHeight + 1; }
+	return el.scrollWidth > el.clientWidth + 1;
+}
+function cioFit(el) {
+	var base, size;
+	if (!el || !cioHas(el, 'tx') || !el.offsetWidth) { return; }
+	base = parseFloat(el.getAttribute('data-fs'));
+	if (!(base > 0)) { base = 12; }
+	size = base;
+	el.style.fontSize = size + 'px';
+	while (size > 6.5 && cioOver(el)) { size = size - 0.5; el.style.fontSize = size + 'px'; }
+	if (cioOver(el)) { cioAdd(el, 'tooLong'); } else { cioDrop(el, 'tooLong'); }
+}
+function cioFitAll() {
+	var all = cioFields(), i;
+	for (i = 0; i < all.length; i++) { if (cioHas(all[i], 'tx')) { cioFit(all[i]); } }
+}
+
+/* ---------- pages: the information page and Section G can be left out ---------- */
+function cioFindPages() {
+	var divs = document.getElementsByTagName('div'), i;
+	for (i = 0; i < divs.length; i++) {
+		if (cioHas(divs[i], 'pgInfo')) { cioPg.info = divs[i]; }
+		else if (cioHas(divs[i], 'pgA')) { cioPg.a = divs[i]; }
+		else if (cioHas(divs[i], 'pgB')) { cioPg.b = divs[i]; }
+		else if (cioHas(divs[i], 'pgG')) { cioPg.g = divs[i]; }
+	}
+}
+function cioApplyPages() {
+	/* Printed pages are the divs whose id is page1, page2, ... in document order. A page that is left out
+	   loses that id, is hidden everywhere and is marked DoNotPrint. */
+	var list = [[cioPg.info, cioIsX('inc_info_page')], [cioPg.a, true], [cioPg.b, true], [cioPg.g, cioIsX('inc_section_g')]];
+	var n = 0, last = null, i, el, c;
+	for (i = 0; i < list.length; i++) {
+		el = list[i][0];
+		if (!el) { continue; }
+		if (list[i][1]) {
+			n++;
+			el.id = 'page' + n;
+			el.style.display = 'block';
+			el.style.pageBreakAfter = 'always';
+			cioDrop(el, 'DoNotPrint');
+			last = el;
+		} else {
+			el.id = 'cioLeftOut' + i;
+			el.style.display = 'none';
+			cioAdd(el, 'DoNotPrint');
+		}
+	}
+	if (last) { last.style.pageBreakAfter = 'auto'; }
+	c = byId('IncInfo'); if (c) { c.checked = cioIsX('inc_info_page'); }
+	c = byId('IncG'); if (c) { c.checked = cioIsX('inc_section_g'); }
+	cioNoteSectionG();
+	cioFitAll();
+}
+function cioSectionGHasData() {
+	var i;
+	for (i = 0; i < cioSectionG.length; i++) { if (cioVal(cioSectionG[i]) !== '') { return true; } }
+	return false;
+}
+function cioAutoSectionG() {
+	if (cioIsX('con_eating')) { cioSetX('inc_section_g', true); }
+	else if (!cioSectionGHasData()) { cioSetX('inc_section_g', false); }
+	cioApplyPages();
+}
+function cioNoteSectionG() {
+	var note = byId('IncGNote'), text = '';
+	if (!note) { return; }
+	if (cioIsX('con_eating') && !cioIsX('inc_section_g')) { text = 'Eating Concerns is ticked: Section G should be included.'; }
+	else if (!cioIsX('inc_section_g') && cioSectionGHasData()) { text = 'Section G has entries but will not be printed or faxed.'; }
+	else if (cioIsX('inc_section_g')) { text = 'Section G is the last page of the form, below.'; }
+	cioText(note, text);
+}
+function cioPageBox(box, hiddenId) {
+	cioSetX(hiddenId, box.checked);
+	needToConfirm = true;
+	cioApplyPages();
+	cioRefresh();
+}
+function cioText(el, text) {
+	if (!el) { return; }
+	while (el.firstChild) { el.removeChild(el.firstChild); }
+	if (text !== '') { el.appendChild(document.createTextNode(text)); }
+}
+
+/* ---------- destination hub ---------- */
+function cioHub() {
+	var k = cioVal('cio_hub'), i;
+	for (i = 0; i < cioHubs.length; i++) { if (cioHubs[i][0] === k) { return cioHubs[i]; } }
+	return null;
+}
+function cioHubChanged(sel) {
+	cioSet('cio_hub', sel.value);
+	try { window.localStorage.setItem('cioMhaHub', sel.value); } catch (err) { }
+	needToConfirm = true;
+	cioApplyHub();
+	cioRefresh();
+}
+function cioApplyHub() {
+	var h = cioHub(), sel = byId('HubSelect'), subject = byId('subject'), wanted, remote, now;
+	if (sel && sel.value !== cioVal('cio_hub')) { sel.value = cioVal('cio_hub'); }
+	cioText(byId('HubLine1'), h ? 'To: ' + h[2] : '');
+	cioText(byId('HubLine2'), h ? (h[4] !== '' ? 'Fax: ' + h[4] + '    ' : '') + 'Phone: ' + h[3] : '');
+	cioText(byId('HubInfo'), h ? 'Phone ' + h[3] + (h[4] !== '' ? '  |  Fax ' + h[4] : '  |  This hub lists no fax number (N/A) - contact the hub by phone') : 'Choose the hub for the region where the patient lives.');
+	cioFaxWanted = h ? h[4] : '';
+	cioFaxTries = 0;
+	cioFaxTick();
+	if (subject) {
+		wanted = 'CIO MHA Referral' + (h ? ' - ' + h[1] + ' Hub' : '');
+		/* CARLOS shows the subject in its own toolbar box and copies it into the form when saving, so that box
+		   is the one to respect: a subject somebody typed is never replaced */
+		remote = byId('remote_eform_subject');
+		now = remote ? remote.value : subject.value;
+		if (cioTrim(now) === '' || now === cioAutoSubject) {
+			subject.value = wanted;
+			cioFire(subject, 'input');
+		}
+		cioAutoSubject = wanted;
+	}
+}
+function cioFaxTick() {
+	/* The fax number box is created by the EMR fax control, in OSCAR 19 only after an asynchronous load.
+	   A number the user typed is never replaced. */
+	var box = byId('otherFaxInput');
+	if (box) {
+		if (box.value !== cioFaxWanted && (cioTrim(box.value) === '' || box.value === cioFaxLast)) { box.value = cioFaxWanted; }
+		cioFaxLast = cioFaxWanted;
+		return;
+	}
+	cioFaxTries++;
+	if (cioFaxTries < 40) { window.setTimeout(cioFaxTick, 500); }
+}
+
+/* ---------- body mass index ---------- */
+function cioNum(s) {
+	var n;
+	s = cioTrim(s).split(',').join('.');
+	if (s === '') { return 0; }
+	n = parseFloat(s);
+	return isFinite(n) ? n : 0;
+}
+function cioBmiValue() {
+	var w = cioNum(cioVal('ed_weight')), h = cioNum(cioVal('ed_height')) / 100;
+	if (w > 0 && h > 0) { return String(Math.round(w / (h * h) * 10) / 10); }
+	return '';
+}
+function cioBmi() { if (!cioBmiManual) { cioSet('ed_bmi', cioBmiValue()); } }
+
+/* ---------- information already in the chart ---------- */
+function cioOneLine(s) {
+	var parts = [], part = '', i, c;
+	s = String(s || '');
+	for (i = 0; i < s.length; i++) {
+		c = s.charCodeAt(i);
+		if (c === 10 || c === 13) { if (cioTrim(part) !== '') { parts.push(cioTrim(part)); } part = ''; }
+		else { part += s.charAt(i); }
+	}
+	if (cioTrim(part) !== '') { parts.push(cioTrim(part)); }
+	return parts.join('; ');
+}
+function cioAppend(id, text, what) {
+	var el = byId(id);
+	text = cioOneLine(text);
+	if (text === '') { window.alert('No ' + what + ' was found in this patient chart.'); return; }
+	if (cioTrim(el.value) === '') { el.value = text; }
+	else if (el.value.indexOf(text) < 0) { el.value = cioTrim(el.value) + '; ' + text; }
+	needToConfirm = true;
+	cioFit(el);
+	cioRefresh();
+	cioGo(id);
+}
+function cioInsertMeds() { cioAppend('meds_text', cioChart.meds, 'medication list'); }
+function cioInsertPmh() { cioAppend('pmh_text', cioChart.pmh, 'medical history'); }
+function cioInsertConcerns() { cioAppend('pmh_text', cioChart.concerns, 'ongoing concerns list'); }
+function cioInsertDx() { cioAppend('pmh_text', cioChart.dx, 'problem list'); }
+function cioDay(s) { s = cioTrim(s); return s.length > 10 ? s.substring(0, 10) : s; }
+function cioHasVitals() { var c = cioChart; return c.wt !== '' || c.ht !== '' || c.hr !== '' || c.bp !== ''; }
+function cioLmpText() {
+	/* the LMP measurement holds the date either as its value or as its observation date */
+	var v = cioChart.lmp;
+	if (v.indexOf('-') > 0 || v.indexOf('/') > 0) { return cioDay(v); }
+	return cioDay(cioChart.lmpDate);
+}
+function cioSnapG() {
+	var out = [], i;
+	for (i = 0; i < cioSectionG.length; i++) { out.push(cioVal(cioSectionG[i])); }
+	return out.join('|');
+}
+function cioClearG() {
+	var i;
+	for (i = 0; i < cioSectionG.length; i++) { cioSet(cioSectionG[i], ''); }
+	cioVitalsSnap = '';
+	cioText(byId('VitalsNote'), '');
+}
+function cioFillVitals() {
+	/* only empty boxes are filled, so nothing the doctor typed is replaced */
+	var c = cioChart, note = [], lmp = cioLmpText();
+	if (cioVal('ed_weight') === '' && c.wt !== '') { cioSet('ed_weight', c.wt); }
+	if (cioVal('ed_height') === '' && c.ht !== '') { cioSet('ed_height', c.ht); }
+	if (cioVal('ed_heart_rate') === '' && c.hr !== '') { cioSet('ed_heart_rate', c.hr); }
+	if (cioVal('ed_bp') === '' && c.bp !== '') { cioSet('ed_bp', c.bp); }
+	if (cioVal('ed_reading_date') === '' && (c.hr !== '' || c.bp !== '')) { cioSet('ed_reading_date', cioDay(c.bpDate !== '' ? c.bpDate : c.hrDate)); }
+	if (cioVal('ed_lmp') === '' && lmp !== '') { cioSet('ed_lmp', lmp); }
+	if (c.wt !== '') { note.push('weight ' + c.wt + ' kg (' + cioDay(c.wtDate) + ')'); }
+	if (c.ht !== '') { note.push('height ' + c.ht + ' cm (' + cioDay(c.htDate) + ')'); }
+	if (c.hr !== '') { note.push('heart rate ' + c.hr + ' (' + cioDay(c.hrDate) + ')'); }
+	if (c.bp !== '') { note.push('blood pressure ' + c.bp + ' (' + cioDay(c.bpDate) + ')'); }
+	if (lmp !== '') { note.push('LMP ' + lmp); }
+	cioText(byId('VitalsNote'), 'Section G, latest in chart: ' + note.join(', ') + '. Check the dates before sending.');
+	cioBmi();
+	cioFitAll();
+}
+function cioInsertVitals() {
+	if (!cioHasVitals()) {
+		window.alert('No weight, height, heart rate or blood pressure was found in this patient chart.');
+		return;
+	}
+	if (!cioIsX('inc_section_g')) { cioSetX('inc_section_g', true); cioApplyPages(); }
+	cioFillVitals();
+	needToConfirm = true;
+	cioRefresh();
+	cioGo('ed_weight');
+}
+function cioLowestWeight() {
+	/* weight history arrives as date|height|weight|head|comment;date|... ; one reading is not a history */
+	var rows = cioChart.growth.split(';'), best = 0, day = '', count = 0, i, p, w;
+	for (i = 0; i < rows.length; i++) {
+		p = rows[i].split('|');
+		if (p.length < 3) { continue; }
+		w = cioNum(p[2]);
+		if (w > 0) { count++; if (best === 0 || w < best) { best = w; day = cioTrim(p[0]); } }
+	}
+	return count > 1 ? { value: String(best), day: day } : null;
+}
+function cioCaptureChart() {
+	/* Chart extracts arrive in hidden fields. They are copied into memory and blanked at once so that they
+	   are not stored a second time with every saved referral. */
+	var map = [['meds', 'src_meds'], ['pmh', 'src_pmh'], ['wt', 'src_wt'], ['wtDate', 'src_wt_date'], ['ht', 'src_ht'],
+		['htDate', 'src_ht_date'], ['hr', 'src_hr'], ['hrDate', 'src_hr_date'], ['bp', 'src_bp'], ['bpDate', 'src_bp_date'],
+		['lmp', 'src_lmp'], ['lmpDate', 'src_lmp_date'], ['growth', 'src_growth'], ['concerns', 'src_concerns'], ['dx', 'src_dx'],
+		['demo', 'src_demo_no'], ['alias', 'src_alias'], ['pronoun', 'src_pronoun'], ['lastDate', 'src_last_date']];
+	var i, e;
+	for (i = 0; i < map.length; i++) {
+		e = byId(map[i][1]);
+		cioChart[map[i][0]] = e ? cioTrim(e.value) : '';
+		if (e) { e.value = ''; }
+	}
+	cioShow('BtnMeds', cioChart.meds !== '');
+	cioShow('BtnPmh', cioChart.pmh !== '');
+	cioShow('BtnConcerns', cioChart.concerns !== '');
+	cioShow('BtnDx', cioChart.dx !== '');
+	cioShow('BtnVitals', cioHasVitals());
+	cioChartRow();
+}
+function cioChartRow() {
+	/* the row is shown only when it has something to offer or to report */
+	var c = cioChart, row = byId('ChartRow');
+	var on = c.meds !== '' || c.pmh !== '' || c.concerns !== '' || c.dx !== '' || cioHasVitals() || cioAuto.length > 0 || c.carried > 0 ||
+		cioHintList.length > 0 || cioTicked.length > 0;
+	if (row) { row.style.display = on ? '' : 'none'; }
+}
+function cioChartNote() {
+	var c = cioChart, t = '';
+	cioText(byId('ChartNote'), cioAuto.length > 0 ? 'Filled in from the chart: ' + cioAuto.join(', ') + '. Please check before sending.' : '');
+	if (c.carried > 0) {
+		t = 'Outlined in green: ' + c.carried + (c.carried === 1 ? ' answer' : ' answers') + ' copied from the last CIO MHA referral for this patient' +
+			(c.lastDate !== '' ? ' (' + c.lastDate + ')' : '') + '. Confirm they are still correct.';
+	}
+	cioText(byId('CarryNote'), t);
+	cioTickNote();
+	cioChartRow();
+}
+/* ---------- boxes ticked from chart data ---------- */
+function cioChartTick(id) {
+	var el = byId(id), i;
+	if (!el || cioIsX(id)) { return false; }
+	if (cioHas(el, 'Radio')) { cioSelectRadio(id); } else { cioSetX(id, true); }
+	cioAdd(el, 'fromChart');
+	for (i = 0; i < cioTicked.length; i++) { if (cioTicked[i] === id) { return true; } }
+	cioTicked.push(id);
+	return true;
+}
+function cioDobChanged() {
+	/* the child or youth box follows the date of birth on the form until somebody clicks the box */
+	var age = cioAge(cioVal('pt_dob')), el = byId('child_youth');
+	if (age >= 0 && age < 18) { cioChartTick('child_youth'); }
+	else if (el && cioHas(el, 'fromChart')) { cioSetX('child_youth', false); cioDrop(el, 'fromChart'); }
+}
+function cioLetter(ch) { ch = ch.toLowerCase(); return ch >= 'a' && ch <= 'z'; }
+function cioHasWord(seg, word) {
+	var stem = word.charAt(word.length - 1) === '*', w = stem ? word.substring(0, word.length - 1) : word, from = 0, k, end;
+	while (from <= seg.length) {
+		k = seg.indexOf(w, from);
+		if (k < 0) { return false; }
+		end = k + w.length;
+		if ((k === 0 || !cioLetter(seg.charAt(k - 1))) && (stem || end >= seg.length || !cioLetter(seg.charAt(end)))) { return true; }
+		from = k + 1;
+	}
+	return false;
+}
+function cioSegments(text) {
+	/* one entry per line, semicolon or comma, in lower case, padded with a space at each end */
+	var a = cioOneLine(text).toLowerCase().split(';'), out = [], i, j, b;
+	for (i = 0; i < a.length; i++) {
+		b = a[i].split(',');
+		for (j = 0; j < b.length; j++) { if (cioTrim(b[j]) !== '') { out.push(' ' + cioTrim(b[j]) + ' '); } }
+	}
+	return out;
+}
+function cioNegated(seg) {
+	var i;
+	for (i = 0; i < cioNeg.length; i++) { if (seg.indexOf(cioNeg[i]) > -1) { return true; } }
+	return false;
+}
+function cioProblemSegments() {
+	/* Only the two problem lists of the chart are read: the disease registry and Ongoing Concerns.
+	   Past history, notes and family history are never used to tick a box. */
+	return cioSegments(cioChart.dx).concat(cioSegments(cioChart.concerns));
+}
+function cioRuleHit(rule, segs) {
+	/* the first entry that a rule matches, without the padding and the registry star, or '' */
+	var j, k, out, t;
+	for (j = 0; j < segs.length; j++) {
+		if (cioNegated(segs[j])) { continue; }
+		out = false;
+		/* the registry writes "Blindness, one eye": a qualifier can sit in the entry that follows */
+		t = segs[j] + (j + 1 < segs.length ? segs[j + 1] : '');
+		for (k = 0; rule[2] && k < rule[2].length; k++) { if (t.indexOf(rule[2][k]) > -1) { out = true; break; } }
+		if (out) { continue; }
+		for (k = 0; k < rule[1].length; k++) {
+			if (cioHasWord(segs[j], rule[1][k])) {
+				t = cioTrim(segs[j].split('*').join(''));
+				return t.charAt(0).toUpperCase() + t.substring(1);
+			}
+		}
+	}
+	return '';
+}
+function cioTickFromProblems() {
+	var segs = cioProblemSegments(), i, id, hit, el;
+	for (i = 0; i < cioRules.length; i++) {
+		id = cioRules[i][0];
+		if (!byId(id) || cioIsX(id)) { continue; }
+		el = byId('con_bipolar');
+		if (id === 'con_depressive' && el && cioHas(el, 'fromChart')) { continue; }
+		hit = cioRuleHit(cioRules[i], segs);
+		if (hit === '' || !cioChartTick(id)) { continue; }
+		if (id === 'con_substance' && cioVal('con_substance_text') === '') { cioSet('con_substance_text', hit.length > 60 ? hit.substring(0, 60) : hit); }
+		if (id === 'con_eating') { cioAfterToggle('con_eating', true); }
+	}
+	cioChart.suggest = [];
+	for (i = 0; i < cioSuggestRules.length; i++) {
+		hit = cioRuleHit(cioSuggestRules[i], segs);
+		if (hit !== '' && byId(cioSuggestRules[i][0])) { cioChart.suggest.push({ id: cioSuggestRules[i][0], text: hit.length > 40 ? hit.substring(0, 40) : hit }); }
+	}
+}
+function cioStarPhones() {
+	/* OSCAR marks the preferred phone number with an asterisk: it is the best contact method */
+	var map = [['pt_mobile', 'BestContact_Mobile'], ['pt_home_phone', 'BestContact_Home'], ['pt_business_phone', 'BestContact_Business']], i, v;
+	for (i = 0; i < map.length; i++) {
+		v = cioVal(map[i][0]);
+		if (v.indexOf('*') < 0) { continue; }
+		cioSet(map[i][0], cioTrim(v.split('*').join('')));
+		if (cioGroupValue('BestContact_') === '') { cioChartTick(map[i][1]); }
+	}
+}
+function cioTickNote() {
+	var out = [], i, el;
+	for (i = 0; i < cioTicked.length; i++) {
+		el = byId(cioTicked[i]);
+		if (el && cioHas(el, 'fromChart') && cioIsX(cioTicked[i])) { out.push(el.title || cioTicked[i]); }
+	}
+	cioText(byId('TickNote'), out.length > 0 ? 'Ticked from the chart, outlined in blue: ' + out.join('; ') + '. Untick anything that does not apply to this referral.' : '');
+	return out.length;
+}
+function cioAutoText(id, text, label) {
+	text = cioOneLine(text);
+	if (text === '' || cioVal(id) !== '') { return; }
+	cioSet(id, text);
+	cioAuto.push(label);
+}
+function cioCarryMark() {
+	/* answers the EMR copied from the last saved copy of this form for the same patient */
+	var f = byId('FormName'), els = f ? f.elements : [], i, n = 0;
+	for (i = 0; i < els.length; i++) {
+		if (els[i].getAttribute && els[i].getAttribute('data-carry') && cioTrim(els[i].value) !== '') { cioAdd(els[i], 'carried'); n++; }
+	}
+	cioChart.carried = n;
+}
+function cioFirstLast(s) {
+	var k = s.indexOf(',');
+	return k > 0 ? cioTrim(cioTrim(s.substring(k + 1)) + ' ' + cioTrim(s.substring(0, k))) : s;
+}
+function cioAge(dob) {
+	var p = cioTrim(dob).split('/').join('-').split('-'), now = new Date(), y, m, d, age;
+	if (p.length !== 3) { return -1; }
+	y = parseInt(p[0], 10); m = parseInt(p[1], 10); d = parseInt(p[2], 10);
+	if (!(y > 1850) || !(m >= 1 && m <= 12) || !(d >= 1 && d <= 31)) { return -1; }
+	age = now.getFullYear() - y;
+	if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) { age--; }
+	return age;
+}
+
+/* ---------- chart details the eForm tags cannot reach ----------
+   Language, pronouns and the contacts on file have no eForm database tag. On a new form they are read once,
+   in the background, from the EMR web service for this patient, using the session of the person who is
+   signed in. Only empty answers are filled. If the service is missing or refuses, nothing happens. */
+function cioStr(v) { return typeof v === 'string' ? cioTrim(v) : (typeof v === 'number' ? String(v) : ''); }
+function cioList(v) {
+	if (!v || typeof v !== 'object') { return []; }
+	return typeof v.length === 'number' ? v : [v];
+}
+function cioFlag(v) { if (v === true) { return true; } v = cioStr(v).toLowerCase(); return v !== '' && v !== 'false' && v !== '0' && v !== 'no'; }
+function cioWord(v) {
+	/* a name, language or pronoun must contain a letter; anything else from the service is ignored */
+	var s = cioStr(v), i;
+	for (i = 0; i < s.length; i++) { if (cioLetter(s.charAt(i)) || s.charCodeAt(i) > 127) { return s; } }
+	return '';
+}
+function cioUsePronoun(v) {
+	/* pronouns recorded in the chart: from the EMR pronoun tag where it exists, otherwise from the web service */
+	var pro = cioWord(v), low = pro.toLowerCase();
+	if (pro === '' || cioTouched.Pronouns_ || cioTouched.pronouns_other_text || cioGroupValue('Pronouns_') !== '' || cioVal('pronouns_other_text') !== '') { return; }
+	if (low.indexOf('she') === 0) { cioSetX('Pronouns_She', true); }
+	else if (low.indexOf('he') === 0) { cioSetX('Pronouns_He', true); }
+	else if (low.indexOf('they') === 0) { cioSetX('Pronouns_They', true); }
+	else { cioSetX('Pronouns_Other', true); cioSet('pronouns_other_text', pro); }
+	cioAuto.push('pronouns');
+}
+function cioCanFetch() {
+	var no = cioChart.demo;
+	return no !== '' && String(parseInt(no, 10)) === no && !!window.XMLHttpRequest && !!window.JSON;
+}
+function cioFetchDone() {
+	if (cioChartState !== 'ok') { cioChartState = 'failed'; }
+	cioDocTools();
+	if (cioDocIsOpen()) { cioDocShow(); }
+}
+function cioFetchChart() {
+	var x;
+	if (cioChartState !== '') { return; }
+	if (!cioCanFetch()) { cioChartState = 'failed'; return; }
+	cioChartState = 'loading';
+	try {
+		x = new XMLHttpRequest();
+		x.open('GET', '../ws/rs/demographics/' + cioChart.demo, true);
+		x.setRequestHeader('Accept', 'application/json');
+		x.onreadystatechange = function () {
+			var d = null;
+			if (x.readyState !== 4) { return; }
+			if (x.status === 200) { try { d = JSON.parse(x.responseText); } catch (err) { d = null; } }
+			if (d && typeof d === 'object') { try { cioUseChart(d); } catch (err2) { } }
+			try { cioFetchDone(); } catch (err4) { }
+		};
+		x.send(null);
+	} catch (err3) { cioChartState = 'failed'; }
+}
+function cioUseChart(d) {
+	var k, lang, low, list, i, c, name, first = [], rest = [];
+	if (d.demographicNo === undefined) {
+		for (k in d) { if (d.hasOwnProperty(k) && d[k] && typeof d[k] === 'object') { d = d[k]; break; } }
+	}
+	if (cioStr(d.demographicNo) !== cioChart.demo) { return; }
+	cioChartState = 'ok';
+	cioDocLoad(d);
+	/* a saved referral keeps its answers: only the specialist list is used from the chart */
+	if (!cioIsNew) { return; }
+	if (!cioTouched.pt_preferred_name && cioVal('pt_preferred_name') === '' && cioWord(d.alias) !== '') { cioSet('pt_preferred_name', cioWord(d.alias)); cioAuto.push('preferred name'); }
+	if (!cioTouched.Language_ && !cioTouched.language_other_text && cioGroupValue('Language_') === '' && cioVal('language_other_text') === '') {
+		lang = cioWord(d.spokenLanguage) !== '' ? cioWord(d.spokenLanguage) : cioWord(d.officialLanguage);
+		low = lang.toLowerCase();
+		if (low === 'english' || low === 'eng' || low === 'en') { cioSetX('Language_English', true); }
+		else if (low === 'french' || low === 'fre' || low === 'fra' || low === 'fr') { cioSetX('Language_French', true); }
+		else if (lang !== '') { cioSetX('Language_Other', true); cioSet('language_other_text', lang); }
+		if (lang !== '') { cioAuto.push('preferred language'); }
+	}
+	cioUsePronoun(d.pronoun);
+	/* personal contacts are offered, never filled in: the patient decides who may be contacted */
+	list = cioList(d.demoContacts);
+	for (i = 0; i < list.length; i++) {
+		c = list[i];
+		if (!c || typeof c !== 'object') { continue; }
+		name = cioTrim(cioWord(c.firstName) + ' ' + cioWord(c.lastName));
+		if (name === '') { continue; }
+		c = { name: name, role: cioStr(c.role), phone: cioStr(c.phone) };
+		if (cioFlag(list[i].ec) || cioFlag(list[i].sdm)) { first.push(c); } else { rest.push(c); }
+	}
+	cioChart.contacts = first.concat(rest).slice(0, 3);
+	list = cioList(d.demoContactPros);
+	for (i = 0; i < list.length && !cioChart.psych; i++) {
+		c = list[i];
+		if (!c || typeof c !== 'object' || cioStr(c.role).toLowerCase().indexOf('psychiatr') < 0) { continue; }
+		name = cioTrim(cioWord(c.firstName) + ' ' + cioWord(c.lastName));
+		if (name !== '') { cioChart.psych = { name: name, phone: cioStr(c.phone) }; }
+	}
+	cioChartNote();
+	cioFitAll();
+	cioRefresh();
+}
+/* ---------- psychiatrist picker ----------
+   The same web service answer lists the specialists the clinic keeps in the EMR and the professional contacts
+   in this chart. They can be searched by name or specialty; choosing one loads the name and phone number.
+   Without that list the two boxes are simply typed in. */
+function cioDocAdd(first, last, spec, phone, team) {
+	var name = cioTrim(cioWord(first) + ' ' + cioWord(last)), key;
+	if (name === '') { return; }
+	/* a specialist who is also in the care team of this chart is listed once, as the care team entry */
+	if (!team && cioDocKnown(name, cioStr(phone))) { return; }
+	spec = cioWord(spec);
+	key = (name + ' ' + spec).toLowerCase();
+	cioDocs.push({ name: name, spec: spec, phone: cioStr(phone), team: team, key: key, psych: key.indexOf('psych') > -1 });
+}
+function cioDocLoad(d) {
+	var list, i, c;
+	cioDocs = [];
+	list = cioList(d.demoContactPros);
+	for (i = 0; i < list.length; i++) {
+		c = list[i];
+		if (c && typeof c === 'object') { cioDocAdd(c.firstName, c.lastName, c.role, c.phone, true); }
+	}
+	list = cioList(d.referralDoctors);
+	for (i = 0; i < list.length; i++) {
+		c = list[i];
+		if (c && typeof c === 'object') { cioDocAdd(c.firstName, c.lastName, c.specialtyType, c.phoneNumber, false); }
+	}
+}
+function cioDocKnown(name, phone) {
+	var i;
+	for (i = 0; i < cioDocs.length; i++) { if (cioDocs[i].team && cioDocs[i].name === name && (phone === '' || cioDocs[i].phone === phone)) { return true; } }
+	return false;
+}
+function cioDocIsOpen() { var b = byId('PsychPick'); return !!b && b.style.display !== 'none'; }
+function cioDocTools() {
+	/* Find is offered when there is a list to search (on a saved referral it is read on the first click) */
+	var lazy = !cioIsNew && (cioChartState === 'loading' || (cioChartState === '' && cioCanFetch()));
+	cioShow('PsychFindBtn', cioDocs.length > 0 || lazy);
+	cioShow('PsychClearBtn', cioVal('psych_name') !== '' || cioVal('psych_phone') !== '');
+}
+function cioDocRank(d) { return d.team ? (d.psych ? 0 : 1) : (d.psych ? 2 : 3); }
+function cioDocShow() {
+	var box = byId('PsychList'), find = byId('PsychFind'), words = [], parts, hits = [], i, j, d, ok, row, b, total, msg = '', shortList = false;
+	if (!box || !find) { return; }
+	while (box.firstChild) { box.removeChild(box.firstChild); }
+	cioDocHits = [];
+	if (cioDocs.length === 0) {
+		if (cioChartState === 'loading') { msg = 'Reading the specialist list from the EMR ...'; }
+		else { msg = 'The specialist list could not be read from this EMR. Type the name and phone number into the boxes.'; }
+		cioText(byId('PsychMsg'), msg);
+		find.style.display = 'none';
+		return;
+	}
+	find.style.display = '';
+	parts = cioTrim(find.value).toLowerCase().split(' ');
+	for (i = 0; i < parts.length; i++) { if (parts[i] !== '') { words.push(parts[i]); } }
+	for (i = 0; i < cioDocs.length; i++) {
+		d = cioDocs[i];
+		ok = true;
+		for (j = 0; j < words.length && ok; j++) { if (d.key.indexOf(words[j]) < 0) { ok = false; } }
+		if (ok) { hits.push(d); }
+	}
+	if (words.length === 0) {
+		/* nothing typed yet: the care team in this chart and the psychiatrists in the list come first */
+		parts = [];
+		for (i = 0; i < hits.length; i++) { if (cioDocRank(hits[i]) < 3) { parts.push(hits[i]); } }
+		if (parts.length > 0) { shortList = parts.length < hits.length; hits = parts; }
+	}
+	hits.sort(function (a, b2) {
+		var ra = cioDocRank(a), rb = cioDocRank(b2);
+		if (ra !== rb) { return ra - rb; }
+		return a.key < b2.key ? -1 : (a.key > b2.key ? 1 : 0);
+	});
+	total = hits.length;
+	cioDocHits = hits.slice(0, 8);
+	for (i = 0; i < cioDocHits.length; i++) {
+		d = cioDocHits[i];
+		row = document.createElement('div');
+		row.className = 'pickRow';
+		row.setAttribute('data-pick', String(i));
+		row.setAttribute('title', 'Click to load this name and phone number');
+		b = document.createElement('b');
+		b.appendChild(document.createTextNode(d.name));
+		row.appendChild(b);
+		row.appendChild(document.createTextNode((d.spec !== '' ? '  -  ' + d.spec : '') + (d.team ? '  (in this chart)' : '') + (d.phone !== '' ? '  -  ' + d.phone : '  -  no phone number on file')));
+		box.appendChild(row);
+	}
+	if (total === 0) { msg = 'No match in the specialist list. The name and phone number can be typed into the boxes.'; }
+	else if (total > cioDocHits.length) { msg = 'Showing ' + cioDocHits.length + ' of ' + total + '. Keep typing to narrow the list.'; }
+	else if (shortList) { msg = 'Psychiatry and the care team in this chart. Type a name or specialty to search all ' + cioDocs.length + ' entries.'; }
+	cioText(byId('PsychMsg'), msg);
+}
+function cioDocOpen() {
+	var box = byId('PsychPick'), find = byId('PsychFind');
+	if (!box) { return; }
+	if (cioDocIsOpen()) { cioDocClose(); return; }
+	box.style.display = 'block';
+	if (find) { find.value = ''; }
+	if (cioChartState === '') { cioFetchChart(); }
+	cioDocShow();
+	try { if (find && find.style.display !== 'none') { find.focus(); } } catch (err) { }
+}
+function cioDocClose() {
+	var box = byId('PsychPick');
+	if (box) { box.style.display = 'none'; }
+}
+function cioDocPick(n) {
+	/* a deliberate choice: it replaces whatever name and number were there */
+	var d = cioDocHits[n];
+	if (!d) { return; }
+	cioSetX('psych_followed', true);
+	cioSet('psych_name', d.name);
+	cioSet('psych_phone', d.phone);
+	cioTouched.psych_followed = true; cioTouched.psych_name = true; cioTouched.psych_phone = true;
+	needToConfirm = true;
+	cioDocClose();
+	cioFit(byId('psych_name')); cioFit(byId('psych_phone'));
+	cioRefresh();
+	cioGo('psych_name');
+}
+function cioDocClear() {
+	cioSet('psych_name', '');
+	cioSet('psych_phone', '');
+	cioSetX('psych_followed', false);
+	cioTouched.psych_followed = true; cioTouched.psych_name = true; cioTouched.psych_phone = true;
+	needToConfirm = true;
+	cioDocClose();
+	cioRefresh();
+}
+function cioHints() {
+	/* one-click suggestions from the chart, shown beside the chart buttons */
+	var box = byId('ChartHints'), list = [], i, c, low, b;
+	if (cioVal('alt_contact_name') === '') {
+		for (i = 0; i < cioChart.contacts.length; i++) {
+			c = cioChart.contacts[i];
+			list.push({ kind: 'contact', n: i, text: 'Use as alternate contact: ' + c.name + (c.role !== '' ? ' (' + c.role + ')' : '') });
+		}
+	}
+	if (cioChart.psych && cioVal('psych_name') === '') { list.push({ kind: 'psych', n: 0, text: 'Psychiatrist in chart: ' + cioChart.psych.name }); }
+	for (i = 0; cioChart.suggest && i < cioChart.suggest.length; i++) {
+		c = cioChart.suggest[i];
+		if (!cioIsX(c.id)) { list.push({ kind: 'tick', n: i, text: 'Chart lists "' + c.text + '": tick ' + (byId(c.id).title || c.id) }); }
+	}
+	low = cioLowestWeight();
+	if (low && cioIsX('inc_section_g') && cioVal('ed_lowest_weight') === '') { list.push({ kind: 'low', n: 0, text: 'Lowest weight in chart: ' + low.value + ' kg (' + low.day + ')' }); }
+	cioHintList = list;
+	if (!box) { return; }
+	while (box.firstChild) { box.removeChild(box.firstChild); }
+	for (i = 0; i < list.length; i++) {
+		b = document.createElement('span');
+		b.className = 'chip';
+		b.setAttribute('data-use', String(i));
+		b.setAttribute('title', 'Click to copy this into the form');
+		b.appendChild(document.createTextNode(list[i].text));
+		box.appendChild(b);
+		box.appendChild(document.createTextNode(' '));
+	}
+	cioChartRow();
+}
+function cioUseHint(n) {
+	var h = cioHintList[n], c, low;
+	if (!h) { return; }
+	if (h.kind === 'contact') {
+		c = cioChart.contacts[h.n];
+		cioSetX('alt_contact', true);
+		cioSet('alt_contact_name', c.name);
+		if (cioVal('alt_contact_relationship') === '') { cioSet('alt_contact_relationship', c.role); }
+		if (cioVal('alt_contact_phone') === '') { cioSet('alt_contact_phone', c.phone); }
+	} else if (h.kind === 'psych') {
+		cioSetX('psych_followed', true);
+		cioSet('psych_name', cioChart.psych.name);
+		if (cioVal('psych_phone') === '') { cioSet('psych_phone', cioChart.psych.phone); }
+	} else if (h.kind === 'low') {
+		low = cioLowestWeight();
+		if (low) { cioSet('ed_lowest_weight', low.value); }
+	} else if (h.kind === 'tick') {
+		c = cioChart.suggest[h.n];
+		cioSetX(c.id, true);
+	}
+	needToConfirm = true;
+	cioFitAll();
+	cioRefresh();
+	cioGo(h.kind === 'contact' ? 'alt_contact_name' : (h.kind === 'psych' ? 'psych_name' : (h.kind === 'tick' ? c.id : 'ed_lowest_weight')));
+}
+function cioShow(id, on) { var e = byId(id); if (e) { e.style.display = on ? '' : 'none'; } }
+
+/* ---------- signature ---------- */
+function cioSigStampUrl() {
+	/* Built from the address the EMR gave the page background, so it is right in OSCAR 19, in CARLOS and
+	   on the CARLOS PDF render surface. */
+	var no = cioVal('current_user_id'), bg = byId('BGImageA'), src, k;
+	if (no === '' || !bg) { return ''; }
+	src = bg.getAttribute('src') || '';
+	k = src.indexOf('imagefile=');
+	if (k < 0) { return ''; }
+	return src.substring(0, k + 10) + cioStampPrefix + no + '.png';
+}
+function cioSigApply() {
+	var mode = cioVal('sig_mode'), stamp = byId('StampSignature'), drawn = byId('DrawnSignature'), typed = byId('sig_typed');
+	var url, modes = ['stamp', 'draw', 'typed', ''], ids = ['SigBtnStamp', 'SigBtnDraw', 'SigBtnType', 'SigBtnNone'], i;
+	/* The stamp file name is stored only while the stamp is in use. CARLOS reads it to decide whether the
+	   PDF renderer may fetch that image, so it must stay blank for every other kind of signature. */
+	cioSet('sig_stamp_file', mode === 'stamp' && cioVal('current_user_id') !== '' ? cioStampPrefix + cioVal('current_user_id') + '.png' : '');
+	if (stamp) {
+		url = mode === 'stamp' ? cioSigStampUrl() : '';
+		if (url !== '') {
+			if (stamp.getAttribute('src') !== url) { stamp.setAttribute('src', url); }
+			stamp.style.display = 'block';
+		} else {
+			stamp.style.display = 'none';
+			if (stamp.getAttribute('src')) { stamp.removeAttribute('src'); }
+		}
+	}
+	if (drawn) {
+		if (mode === 'draw' && cioVal('sig_drawing') !== '') {
+			if (drawn.getAttribute('src') !== cioVal('sig_drawing')) { drawn.setAttribute('src', cioVal('sig_drawing')); }
+			drawn.style.display = 'block';
+		} else {
+			drawn.style.display = 'none';
+			if (drawn.getAttribute('src')) { drawn.removeAttribute('src'); }
+		}
+	}
+	if (typed) { typed.style.display = mode === 'typed' ? 'block' : 'none'; cioFit(typed); }
+	for (i = 0; i < ids.length; i++) { if (modes[i] === mode) { cioAdd(byId(ids[i]), 'on'); } else { cioDrop(byId(ids[i]), 'on'); } }
+}
+function cioSigSet(mode) {
+	cioSigProbe = false;
+	cioText(byId('SigMsg'), '');
+	if (mode === 'stamp' && cioVal('current_user_id') === '') {
+		cioText(byId('SigMsg'), 'The provider number is not known, so no stamp can be shown.');
+		return;
+	}
+	if (mode === 'draw') { cioPadOpen(); return; }
+	if (mode === 'typed' && cioVal('sig_typed') === '') { cioAutoSig = 'Electronically signed by ' + cioVal('ref_name'); cioSet('sig_typed', cioAutoSig); }
+	if (mode !== 'typed') { cioSet('sig_typed', ''); }
+	cioSet('sig_drawing', '');
+	cioSet('sig_mode', mode);
+	needToConfirm = true;
+	cioSigApply();
+	cioRefresh();
+	if (mode === 'typed') { try { byId('sig_typed').focus(); } catch (err) { } }
+}
+function cioStampKnown(set) {
+	var key = 'cioMhaStamp' + cioVal('current_user_id'), v = '';
+	try {
+		if (set) { window.localStorage.setItem(key, set); }
+		v = window.localStorage.getItem(key) || '';
+	} catch (err) { }
+	return v;
+}
+function cioSigStampLoaded() { if (cioVal('sig_mode') === 'stamp') { cioSigProbe = false; cioStampKnown('y'); } }
+function cioSigStampError() {
+	if (cioVal('sig_mode') !== 'stamp') { return; }
+	cioStampKnown('n');
+	if (!cioSigProbe) { cioText(byId('SigMsg'), 'No signature stamp image is on file for provider number ' + cioVal('current_user_id') + '.'); }
+	cioSigProbe = false;
+	cioSet('sig_mode', '');
+	cioSigApply();
+	cioRefresh();
+}
+function cioPadCtx() { var c = byId('SigPad'); return c && c.getContext ? c.getContext('2d') : null; }
+function cioPadOpen() {
+	if (!cioPadCtx()) { window.alert('This browser cannot capture a drawn signature.'); return; }
+	cioPadClear();
+	byId('SigPadBox').style.display = 'block';
+}
+function cioPadClear() {
+	var c = byId('SigPad'), x = cioPadCtx();
+	if (x) { x.clearRect(0, 0, c.width, c.height); }
+	cioPad.on = false;
+	cioPad.has = false;
+}
+function cioPadCancel() { cioPadClear(); byId('SigPadBox').style.display = 'none'; }
+function cioPadPoint(e) {
+	var c = byId('SigPad'), r = c.getBoundingClientRect(), p = e;
+	if (e.touches && e.touches.length) { p = e.touches[0]; }
+	else if (e.changedTouches && e.changedTouches.length) { p = e.changedTouches[0]; }
+	return [(p.clientX - r.left) * c.width / r.width, (p.clientY - r.top) * c.height / r.height];
+}
+function cioPadGrow(p) {
+	if (!cioPad.has) { cioPad.minX = p[0]; cioPad.maxX = p[0]; cioPad.minY = p[1]; cioPad.maxY = p[1]; cioPad.has = true; return; }
+	if (p[0] < cioPad.minX) { cioPad.minX = p[0]; }
+	if (p[0] > cioPad.maxX) { cioPad.maxX = p[0]; }
+	if (p[1] < cioPad.minY) { cioPad.minY = p[1]; }
+	if (p[1] > cioPad.maxY) { cioPad.maxY = p[1]; }
+}
+function cioPadDown(e) {
+	e = e || window.event;
+	var p = cioPadPoint(e), x = cioPadCtx();
+	cioPad.on = true; cioPad.x = p[0]; cioPad.y = p[1];
+	x.lineWidth = 3; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = '#000000'; x.fillStyle = '#000000';
+	x.beginPath(); x.arc(p[0], p[1], 1.5, 0, Math.PI * 2, false); x.fill();
+	cioPadGrow(p);
+	if (e.preventDefault) { e.preventDefault(); }
+	return false;
+}
+function cioPadMove(e) {
+	e = e || window.event;
+	var p, x;
+	if (!cioPad.on) { return true; }
+	p = cioPadPoint(e); x = cioPadCtx();
+	x.beginPath(); x.moveTo(cioPad.x, cioPad.y); x.lineTo(p[0], p[1]); x.stroke();
+	cioPad.x = p[0]; cioPad.y = p[1];
+	cioPadGrow(p);
+	if (e.preventDefault) { e.preventDefault(); }
+	return false;
+}
+function cioPadUp() { cioPad.on = false; }
+function cioPadExport(scale) {
+	/* The drawing is cropped to the ink and stored as a PNG data address in a hidden field. */
+	var c = byId('SigPad'), pad = 8, out = document.createElement('canvas'), x0, y0, x1, y1;
+	x0 = Math.max(0, Math.floor(cioPad.minX - pad)); y0 = Math.max(0, Math.floor(cioPad.minY - pad));
+	x1 = Math.min(c.width, Math.ceil(cioPad.maxX + pad)); y1 = Math.min(c.height, Math.ceil(cioPad.maxY + pad));
+	out.width = Math.max(1, Math.round((x1 - x0) * scale));
+	out.height = Math.max(1, Math.round((y1 - y0) * scale));
+	out.getContext('2d').drawImage(c, x0, y0, x1 - x0, y1 - y0, 0, 0, out.width, out.height);
+	return out.toDataURL('image/png');
+}
+function cioPadDone() {
+	var data;
+	if (!cioPad.has) { window.alert('Please sign in the box first.'); return; }
+	data = cioPadExport(1);
+	if (data.length > 48000) { data = cioPadExport(0.5); } /* OSCAR 19 keeps at most 64 KB per field */
+	cioSet('sig_drawing', data);
+	cioSet('sig_typed', '');
+	cioSet('sig_mode', 'draw');
+	cioText(byId('SigMsg'), '');
+	needToConfirm = true;
+	cioPadCancel();
+	cioSigApply();
+	cioRefresh();
+}
+
+/* ---------- what is still required ---------- */
+function cioMissing() {
+	var m = [];
+	function need(id, label) { if (cioVal(id) === '') { m.push([label, id, [id]]); } }
+	function needGroup(prefix, label) { var ids = cioGroupIds(prefix); if (cioGroupValue(prefix) === '') { m.push([label, ids[0], ids]); } }
+	if (cioVal('cio_hub') === '') { m.push(['Destination hub', 'HubSelect', ['HubSelect']]); }
+	need('pt_surname', 'A: Surname');
+	need('pt_firstname', 'A: First name');
+	need('pt_dob', 'A: Date of birth');
+	needGroup('Gender_', 'A: Gender');
+	need('pt_hn', 'A: Health number');
+	if (cioVal('pt_mobile') === '' && cioVal('pt_home_phone') === '' && cioVal('pt_business_phone') === '' && cioVal('pt_email') === '') {
+		m.push(['A: A phone number or email', 'pt_mobile', ['pt_mobile', 'pt_home_phone', 'pt_business_phone', 'pt_email']]);
+	}
+	need('pt_address', 'A: Street address');
+	need('pt_city', 'A: City/Town');
+	need('pt_province', 'A: Province');
+	need('pt_postal', 'A: Postal code');
+	if (cioIsX('alt_contact')) { need('alt_contact_name', 'B: Alternate contact name'); }
+	if (cioIsX('psych_followed')) { need('psych_name', 'C: Psychiatrist name'); }
+	needGroup('Priority_', 'C: Requested priority');
+	if (cioIsX('Priority_Urgent')) { need('priority_urgent_reason', 'C: Reason the referral is urgent'); }
+	if (cioIsX('child_youth')) { need('custody_status', 'C: Custody status'); }
+	if (cioIsX('pregnant')) { need('pregnant_text', 'C: Pregnancy / post-partum details'); }
+	if (!cioAnyX(cioConcerns)) { m.push(['C: At least one concern / indication', cioConcerns[0], cioConcerns]); }
+	if (cioIsX('con_substance')) { need('con_substance_text', 'C: Substance use (specify)'); }
+	if (cioIsX('con_other')) { need('con_other_text', 'C: Other concern (specify)'); }
+	need('reason_referral', 'Reason for referral');
+	if (cioIsX('svc_other')) { need('svc_other_text', 'Other services (specify)'); }
+	if (cioAnyX(cioRisks)) { need('risk_describe', 'D: Description of the risks selected'); }
+	need('ref_name', 'F: Referring provider name');
+	needGroup('Role_', 'F: Role');
+	if (cioIsX('Role_Other')) { need('role_other_text', 'F: Role (describe other)'); }
+	need('ref_phone', 'F: Phone');
+	need('ref_fax', 'F: Fax');
+	if (!cioIsX('Role_Other')) { need('ref_billing', 'F: Billing number'); }
+	need('ref_address', 'F: Street address');
+	need('ref_city', 'F: City/Town');
+	need('ref_province', 'F: Province');
+	need('ref_postal', 'F: Postal code');
+	if (cioVal('pcp_name') === '' && !cioIsX('pcp_same') && !cioIsX('pcp_none')) {
+		m.push(['F: PCP name (or tick same as referring provider / no PCP)', 'pcp_name', ['pcp_name', 'pcp_same', 'pcp_none']]);
+	}
+	need('sig_date', 'F: Date');
+	if (cioIsX('con_eating')) {
+		needGroup('EDTreatment_', 'G: Previous eating disorders treatment (Yes / No)');
+		if (cioIsX('EDTreatment_Yes')) { need('ed_treatment_text', 'G: Program name and date'); }
+		need('ed_weight', 'G: Current weight');
+		need('ed_height', 'G: Current height');
+		need('ed_heart_rate', 'G: Heart rate');
+		need('ed_reading_date', 'G: Date of reading (HR/BP)');
+		need('ed_bp', 'G: Blood pressure');
+		if (!cioAnyX(cioWcm)) { m.push(['G: At least one weight control method', cioWcm[0], cioWcm]); }
+	}
+	return m;
+}
+function cioRefresh() {
+	var all = cioFields(), miss = cioMissing(), box = byId('ReqStatus'), tooLong = [], i, j, s, a, sel = byId('HubSelect');
+	if (!cioStarted) { return; }
+	cioDocTools();
+	for (i = 0; i < all.length; i++) {
+		cioDrop(all[i], 'req');
+		if (cioHas(all[i], 'tooLong')) { tooLong.push(all[i]); }
+	}
+	cioDrop(sel, 'req');
+	for (i = 0; i < miss.length; i++) {
+		for (j = 0; j < miss[i][2].length; j++) { cioAdd(byId(miss[i][2][j]), 'req'); }
+	}
+	if (!box) { return; }
+	while (box.firstChild) { box.removeChild(box.firstChild); }
+	s = document.createElement('span');
+	if (miss.length === 0) {
+		s.className = 'ok';
+		s.appendChild(document.createTextNode('All required items are filled in.'));
+		box.appendChild(s);
+	} else {
+		s.className = 'todo';
+		s.appendChild(document.createTextNode(miss.length + (miss.length === 1 ? ' required item' : ' required items') + ' still to complete (click to jump): '));
+		box.appendChild(s);
+		for (i = 0; i < miss.length; i++) {
+			s = document.createElement('span');
+			s.className = 'lnk';
+			s.setAttribute('data-go', miss[i][1]);
+			s.appendChild(document.createTextNode(miss[i][0]));
+			box.appendChild(s);
+			box.appendChild(document.createTextNode(' '));
+		}
+	}
+	for (i = 0; i < tooLong.length; i++) {
+		s = document.createElement('div');
+		s.className = 'warn';
+		s.appendChild(document.createTextNode('The text does not fit the printed box: '));
+		a = document.createElement('span');
+		a.className = 'lnk';
+		a.setAttribute('data-go', tooLong[i].id);
+		a.appendChild(document.createTextNode(tooLong[i].title || tooLong[i].id));
+		s.appendChild(a);
+		s.appendChild(document.createTextNode(' - shorten it or attach the details.'));
+		box.appendChild(s);
+	}
+	cioHints();
+	cioTickNote();
+	cioText(byId('SigNote'), cioVal('sig_mode') === '' ? 'No signature on the form yet: add one in Section F, or sign the printed copy.' : '');
+}
+function cioGo(id) {
+	var el = byId(id);
+	if (!el) { return; }
+	if (!el.offsetWidth && cioPg.g && !cioIsX('inc_section_g')) { cioSetX('inc_section_g', true); cioApplyPages(); }
+	try { if (el.scrollIntoView) { el.scrollIntoView(false); } } catch (err) { }
+	try { el.focus(); } catch (err2) { }
+}
+
+/* ---------- submit, print, reset ---------- */
+function cioBeforeSubmit() {
+	var miss = cioMissing(), nl = String.fromCharCode(10), msg, i;
+	if (miss.length > 0) {
+		msg = 'This referral is not complete yet. Only completed referrals are accepted and processed by the CIO MHA hubs.' + nl + nl + 'Still missing:' + nl;
+		for (i = 0; i < miss.length && i < 14; i++) { msg += '  - ' + miss[i][0] + nl; }
+		if (miss.length > 14) { msg += '  - and ' + (miss.length - 14) + ' more' + nl; }
+		msg += nl + 'Choose OK to carry on anyway (for example to keep a draft), or Cancel to go back and finish it.';
+		if (!window.confirm(msg)) { cioRefresh(); return false; }
+	}
+	needToConfirm = false;
+	return true;
+}
+function formPrint() {
+	cioFitAll();
+	window.print();
+}
+function cioReset() {
+	if (!window.confirm('Clear everything typed on this form and start again?')) { return false; }
+	byId('FormName').reset();
+	cioPadCancel();
+	cioText(byId('SigMsg'), '');
+	cioText(byId('ChartNote'), '');
+	cioLoad();
+	needToConfirm = false;
+	return false;
+}
+
+/* ---------- start up ---------- */
+function cioStreetOnly(addr, city, prov, postal) {
+	/* OSCAR 19 fills the address tag with the street line; CARLOS adds city, province and postal code.
+	   When the text ends with exactly those three (in any punctuation) they are cut off, because the
+	   form has its own boxes for them. Anything else is left as it is. */
+	var a = cioTrim(addr), c = cioTrim(city).toLowerCase(), low = a.toLowerCase(), k, tail, bits, i;
+	if (a === '' || c === '') { return a; }
+	k = low.lastIndexOf(c);
+	if (k < 0) { return a; }
+	/* k is 0 when the chart has no street at all: the whole text is the city line and nothing is left */
+	tail = low.substring(k + c.length);
+	bits = [cioTrim(prov).toLowerCase(), cioTrim(postal).toLowerCase(), ',', ' '];
+	for (i = 0; i < bits.length; i++) { if (bits[i] !== '') { tail = tail.split(bits[i]).join(''); } }
+	if (tail !== '') { return a; }
+	a = cioTrim(a.substring(0, k));
+	while (a.length > 0 && a.charAt(a.length - 1) === ',') { a = cioTrim(a.substring(0, a.length - 1)); }
+	return a;
+}
+function cioProv(p) {
+	/* newer OSCAR charts hold the province as CA-ON: the paper form wants ON */
+	p = cioTrim(p);
+	return p.length === 5 && p.substring(0, 3).toUpperCase() === 'CA-' ? p.substring(3).toUpperCase() : p;
+}
+function cioNewForm() {
+	var hin = cioVal('src_hin').split(' ').join(''), ver = cioVal('src_hin_ver'), type = cioProv(cioVal('src_hc_type')), sex = cioVal('src_sex').toUpperCase(), k, age;
+	/* first of all, note which answers the EMR copied from the last referral, before anything else is filled in */
+	cioCarryMark();
+	if (cioVal('pt_surname') !== '') { cioAuto.push('patient details'); }
+	if (cioVal('ref_name') !== '') { cioAuto.push('provider and clinic details'); }
+	/* health number in the form shown on the paper form: ON-5555555132-VC */
+	if (hin !== '' && cioVal('pt_hn') === '') { cioSet('pt_hn', (type !== '' ? type : 'ON') + '-' + hin + (ver !== '' ? '-' + ver : '')); }
+	cioSet('pt_address', cioStreetOnly(cioVal('pt_address'), cioVal('pt_city'), cioVal('pt_province'), cioVal('pt_postal')));
+	cioSet('pt_province', cioProv(cioVal('pt_province')));
+	cioSet('ref_province', cioProv(cioVal('ref_province')));
+	if (cioGroupValue('Gender_') === '') {
+		if (sex === 'M') { cioSetX('Gender_Male', true); }
+		else if (sex === 'F') { cioSetX('Gender_Female', true); }
+		else if (sex === 'T' || sex === 'O' || sex === 'X') { cioSetX('Gender_Other', true); }
+	}
+	/* preferred name: the chart alias, unless the last referral already supplied one */
+	if (cioVal('pt_preferred_name') === '' && cioChart.alias !== '') { cioSet('pt_preferred_name', cioChart.alias); cioAuto.push('preferred name'); }
+	cioUsePronoun(cioChart.pronoun);
+	/* current medications and medical history go straight into Section E */
+	cioAutoText('meds_text', cioChart.meds, 'medications');
+	cioAutoText('pmh_text', cioChart.pmh, 'medical history');
+	/* under 18 on the day of the referral */
+	age = cioAge(cioVal('pt_dob'));
+	if (age >= 0 && age < 18) { cioChartTick('child_youth'); }
+	cioStarPhones();
+	cioTickFromProblems();
+	/* the most responsible provider arrives as Last, First */
+	cioSet('pcp_name', cioFirstLast(cioVal('pcp_name')));
+	cioFetchChart();
+	/* the person filling in the form is the primary care provider of this patient */
+	if (cioVal('current_user_id') !== '' && cioVal('current_user_id') === cioVal('src_mrp_no')) {
+		cioSetX('Role_PCP', true);
+		cioSetX('pcp_same', true);
+		if (cioVal('pcp_name') !== '') { cioLastPcp = cioVal('pcp_name'); }
+		cioSet('pcp_name', cioVal('ref_name'));
+	}
+	try {
+		k = window.localStorage.getItem('cioMhaHub');
+		if (k && cioVal('cio_hub') === '') { cioSet('cio_hub', k); }
+	} catch (err) { }
+	/* use the provider signature stamp when the clinic has one on file; cioSigStampError() falls back quietly */
+	if (cioVal('current_user_id') !== '' && cioVal('sig_mode') === '' && cioStampKnown() !== 'n') { cioSigProbe = true; cioSet('sig_mode', 'stamp'); }
+}
+function cioLoad() {
+	var ids = ['src_hin', 'src_hin_ver', 'src_hc_type', 'src_sex', 'src_mrp_no'], i;
+	cioStarted = true;
+	cioIsNew = cioVal('form_state') !== 'saved';
+	cioCaptureChart();
+	/* the chart number is kept with the referral so that the specialist list can still be read when it is reopened */
+	if (cioChart.demo !== '') { cioSet('cio_demo_no', cioChart.demo); } else { cioChart.demo = cioVal('cio_demo_no'); }
+	if (cioIsNew) { cioNewForm(); }
+	if (cioVal('sig_mode') === 'typed' && cioVal('sig_typed') === 'Electronically signed by ' + cioVal('ref_name')) { cioAutoSig = cioVal('sig_typed'); }
+	cioSet('form_state', 'saved');
+	for (i = 0; i < ids.length; i++) { cioSet(ids[i], ''); }
+	cioBmiManual = cioVal('ed_bmi') !== '' && cioVal('ed_bmi') !== cioBmiValue();
+	cioApplyPages();
+	cioApplyHub();
+	cioSigApply();
+	cioFitAll();
+	cioChartNote();
+	cioRefresh();
+}
+function cioBannerGap() {
+	/* CARLOS can pin an advisory notice over the top of the window: make room so it does not cover the panel */
+	var n = byId('carlos-eform-timer-compat-error'), sp = byId('TopSpacer');
+	if (sp) { sp.style.height = (n && n.offsetHeight ? n.offsetHeight : 0) + 'px'; }
+}
+function cioInit() {
+	var f = byId('FormName'), c = byId('SigPad');
+	if (cioStarted || !f) { return; }
+	cioFindPages();
+	cioOn(f, 'click', cioClick);
+	cioOn(f, 'keydown', cioKeyDown);
+	cioOn(f, 'input', cioInput);
+	cioOn(f, 'change', cioInput);
+	if (c) {
+		cioOn(c, 'mousedown', cioPadDown);
+		cioOn(document, 'mousemove', cioPadMove);
+		cioOn(document, 'mouseup', cioPadUp);
+		cioOn(c, 'touchstart', cioPadDown);
+		cioOn(c, 'touchmove', cioPadMove);
+		cioOn(c, 'touchend', cioPadUp);
+	}
+	window.onbeforeunload = confirmExit;
+	cioOn(window, 'resize', cioBannerGap);
+	cioLoad();
+	cioBannerGap();
+	window.setTimeout(cioBannerGap, 1500);
+}
+</script>
+</head>
+
+<body onload="cioInit();">
+<form method="post" action="" name="FormName" id="FormName" autocomplete="off" onsubmit="return cioBeforeSubmit();">
+
+<!-- ======================= screen only: destination, pages, chart helpers, completeness ======================= -->
+<div class="DoNotPrint" id="TopSpacer"></div>
+<div class="DoNotPrint" id="ControlPanel">
+	<div class="cpTitle">CIO MHA Standardized Referral Form <span>v2.1 (Aug 17, 2026) &middot; Central Intake Ontario Mental Health and Addictions</span></div>
+	<table>
+	<tr>
+		<td class="cpLabel">Send to</td>
+		<td>
+			<select id="HubSelect" onchange="cioHubChanged(this);" title="CIO MHA hub for the region where the patient lives">
+				<option value="">&#8212; choose the CIO MHA hub &#8212;</option>
+				<option value="central">Central &#8211; Central Intake Ontario Central MHA Hub</option>
+				<option value="east">East &#8211; Central Intake Ontario East MHA Hub</option>
+				<option value="northeast">North East &#8211; Central Intake Ontario North East MHA Hub</option>
+				<option value="northwest">North West &#8211; Central Intake Ontario North West MHA Hub</option>
+				<option value="toronto">Toronto &#8211; Central Intake Ontario Toronto MHA Hub</option>
+				<option value="west">West &#8211; Central Intake Ontario West MHA Hub</option>
+			</select>
+			<span id="HubInfo" class="hint"></span>
+		</td>
+	</tr>
+	<tr>
+		<td class="cpLabel">Pages</td>
+		<td>
+			<label><input type="checkbox" id="IncInfo" onclick="cioPageBox(this, &quot;inc_info_page&quot;);"> Information for Referring Providers</label>
+			<label><input type="checkbox" id="IncG" onclick="cioPageBox(this, &quot;inc_section_g&quot;);"> Section G: Eating Disorders</label>
+			<span id="IncGNote" class="hint"></span>
+		</td>
+	</tr>
+	<tr id="ChartRow">
+		<td class="cpLabel">From chart</td>
+		<td>
+			<div id="ChartNote" class="hint"></div>
+			<div id="TickNote" class="hint"></div>
+			<div id="CarryNote" class="hint"></div>
+			<input type="button" id="BtnMeds" value="Add medications" onclick="cioInsertMeds();" title="Copies the active medications from the chart into Section E">
+			<input type="button" id="BtnPmh" value="Add medical history" onclick="cioInsertPmh();" title="Copies the medical history from the chart into Section E">
+			<input type="button" id="BtnConcerns" value="Add ongoing concerns" onclick="cioInsertConcerns();" title="Adds the ongoing concerns from the chart to the medical history in Section E">
+			<input type="button" id="BtnDx" value="Add problem list" onclick="cioInsertDx();" title="Adds the disease registry entries from the chart to the medical history in Section E">
+			<input type="button" id="BtnVitals" value="Add latest vitals" onclick="cioInsertVitals();" title="Copies the latest weight, height, heart rate, blood pressure and LMP into Section G">
+			<span id="ChartHints"></span>
+			<div id="VitalsNote" class="hint"></div>
+		</td>
+	</tr>
+	<tr>
+		<td class="cpLabel">Checklist</td>
+		<td><div id="ReqStatus"></div><div id="SigNote" class="hint"></div></td>
+	</tr>
+	<tr>
+		<td class="cpLabel">How to fill</td>
+		<td class="hint">Click a box or its label to mark it with an X (click again to clear). Shaded areas are for typing. Everything filled in or ticked from the chart can be typed over, unticked or changed.</td>
+	</tr>
+	</table>
+	<div id="faxControl"></div>
+</div>
+
+<!-- chart values the script reads once and then blanks, and the state it keeps -->
+<input type="hidden" name="form_state" id="form_state" value="new">
+<input type="hidden" name="current_user_id" id="current_user_id" oscarDB=current_user_id>
+<input type="hidden" name="src_mrp_no" id="src_mrp_no" oscarDB=doctor_provider_no>
+<input type="hidden" name="src_hc_type" id="src_hc_type" oscarDB=hc_type>
+<input type="hidden" name="src_hin" id="src_hin" oscarDB=hinc>
+<input type="hidden" name="src_hin_ver" id="src_hin_ver" oscarDB=hinversion>
+<input type="hidden" name="src_sex" id="src_sex" oscarDB=sex>
+<input type="hidden" name="src_wt" id="src_wt" oscarDB=m$WT#value>
+<input type="hidden" name="src_wt_date" id="src_wt_date" oscarDB=m$WT#dateObserved>
+<input type="hidden" name="src_ht" id="src_ht" oscarDB=m$HT#value>
+<input type="hidden" name="src_ht_date" id="src_ht_date" oscarDB=m$HT#dateObserved>
+<input type="hidden" name="src_hr" id="src_hr" oscarDB=m$HR#value>
+<input type="hidden" name="src_hr_date" id="src_hr_date" oscarDB=m$HR#dateObserved>
+<input type="hidden" name="src_bp" id="src_bp" oscarDB=m$BP#value>
+<input type="hidden" name="src_bp_date" id="src_bp_date" oscarDB=m$BP#dateObserved>
+<textarea name="src_meds" id="src_meds" oscarDB=druglist_line style="display:none;"></textarea>
+<textarea name="src_pmh" id="src_pmh" oscarDB=medical_history style="display:none;"></textarea>
+<textarea name="src_concerns" id="src_concerns" oscarDB=ongoingconcerns style="display:none;"></textarea>
+<textarea name="src_dx" id="src_dx" oscarDB=dxregistry style="display:none;"></textarea>
+<textarea name="src_growth" id="src_growth" oscarDB=who_measurements style="display:none;"></textarea>
+<input type="hidden" name="src_lmp" id="src_lmp" oscarDB=m$LMP#value>
+<input type="hidden" name="src_lmp_date" id="src_lmp_date" oscarDB=m$LMP#dateObserved>
+<input type="hidden" name="src_demo_no" id="src_demo_no" oscarDB=patient_id>
+<input type="hidden" name="src_alias" id="src_alias" oscarDB=patient_alias>
+<input type="hidden" name="src_pronoun" id="src_pronoun" oscarDB=pronoun>
+<input type="hidden" name="src_last_date" id="src_last_date" oscarDB=e$last#sig_date>
+<input type="hidden" name="cio_hub" id="cio_hub" value="">
+<input type="hidden" name="cio_demo_no" id="cio_demo_no" value="">
+<input type="hidden" name="inc_info_page" id="inc_info_page" value="">
+<input type="hidden" name="inc_section_g" id="inc_section_g" value="">
+<input type="hidden" name="sig_mode" id="sig_mode" value="">
+<input type="hidden" name="sig_stamp_file" id="sig_stamp_file" value="">
+<input type="hidden" name="sig_drawing" id="sig_drawing" value="">
+
+<!-- ======================= Information for Referring Providers ======================= -->
+<div id="page1" class="eformPage pgInfo">
+<img class="bg" id="BGImageInfo" src="${oscar_image_path}CIO_MHA_Referral_v2_1_Pg1.png" alt="">
+</div>
+
+<!-- ======================= Sections A, B, C ======================= -->
+<div id="page2" class="eformPage pgA">
+<img class="bg" id="BGImageA" src="${oscar_image_path}CIO_MHA_Referral_v2_1_Pg2.png" alt="">
+<div class="ov" id="HubLine" style="left:186px;top:28px;width:292px;"><div id="HubLine1"></div><div id="HubLine2"></div></div>
+<input type="text" class="tx" name="pt_surname" id="pt_surname" oscarDB=patient_nameL title="Surname" data-fs="12" autocomplete="off" style="left:107.6px;top:101.9px;width:231.5px;height:17.8px;font-size:12px;">
+<input type="text" class="tx" name="pt_firstname" id="pt_firstname" oscarDB=patient_nameF title="First name" data-fs="12" autocomplete="off" style="left:106.4px;top:122.2px;width:232.9px;height:17.7px;font-size:12px;">
+<input type="text" class="tx" name="pt_dob" id="pt_dob" oscarDB=dobc2 title="DOB (YYYY/MM/DD)" data-fs="12" autocomplete="off" style="left:148.3px;top:141.4px;width:190.9px;height:17.7px;font-size:12px;">
+<input type="text" class="Xbox Radio" name="Gender_Male" id="Gender_Male" title="Gender: Male" readonly autocomplete="off" style="left:102px;top:163.7px;">
+<span class="hit" data-for="Gender_Male" style="left:115px;top:165px;width:30.8px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="Gender_Female" id="Gender_Female" title="Gender: Female" readonly autocomplete="off" style="left:163.3px;top:163.7px;">
+<span class="hit" data-for="Gender_Female" style="left:176.3px;top:165px;width:40.7px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="Gender_Other" id="Gender_Other" title="Gender: Other" readonly autocomplete="off" style="left:234.6px;top:163.7px;">
+<span class="hit" data-for="Gender_Other" style="left:247.6px;top:165px;width:34.1px;height:13.1px;"></span>
+<input type="text" class="tx" name="pt_hn" id="pt_hn" title="Health number, e.g. ON-5555555132-VC" data-fs="12" autocomplete="off" style="left:165.5px;top:180.7px;width:173.8px;height:17.7px;font-size:12px;">
+<input type="text" class="tx" name="pt_mobile" id="pt_mobile" oscarDB=cell title="Mobile #" data-fs="12" autocomplete="off" style="left:396.4px;top:102.2px;width:179.4px;height:17.7px;font-size:12px;">
+<input type="text" class="tx" name="pt_home_phone" id="pt_home_phone" oscarDB=phone title="Home #" data-fs="12" autocomplete="off" style="left:395.8px;top:122px;width:180px;height:17.7px;font-size:12px;">
+<input type="text" class="tx" name="pt_business_phone" id="pt_business_phone" oscarDB=phone2 title="Business #" data-fs="12" autocomplete="off" style="left:410px;top:141.6px;width:165.8px;height:17.7px;font-size:12px;">
+<input type="text" class="Xbox Radio" name="Voicemail_Yes" id="Voicemail_Yes" oscarDB=e$last#Voicemail_Yes data-carry="1" title="Can leave voicemail: Yes" readonly autocomplete="off" style="left:584.6px;top:125.1px;">
+<span class="hit" data-for="Voicemail_Yes" style="left:597.6px;top:126.4px;width:22.9px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="Voicemail_No" id="Voicemail_No" oscarDB=e$last#Voicemail_No data-carry="1" title="Can leave voicemail: No" readonly autocomplete="off" style="left:637.2px;top:125.1px;">
+<span class="hit" data-for="Voicemail_No" style="left:650.2px;top:126.4px;width:20.9px;height:13.1px;"></span>
+<input type="text" class="tx" name="pt_email" id="pt_email" oscarDB=email title="Email" data-fs="12" autocomplete="off" style="left:385.5px;top:161.7px;width:389.5px;height:17.7px;font-size:12px;">
+<input type="text" class="Xbox Radio" name="BestContact_Mobile" id="BestContact_Mobile" oscarDB=e$last#BestContact_Mobile data-carry="1" title="Best contact method: Mobile" readonly autocomplete="off" style="left:484.1px;top:184px;">
+<span class="hit" data-for="BestContact_Mobile" style="left:497.1px;top:185.2px;width:39.6px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="BestContact_Home" id="BestContact_Home" oscarDB=e$last#BestContact_Home data-carry="1" title="Best contact method: Home" readonly autocomplete="off" style="left:551.6px;top:184px;">
+<span class="hit" data-for="BestContact_Home" style="left:564.6px;top:185.2px;width:35px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="BestContact_Business" id="BestContact_Business" oscarDB=e$last#BestContact_Business data-carry="1" title="Best contact method: Business" readonly autocomplete="off" style="left:617.2px;top:184px;">
+<span class="hit" data-for="BestContact_Business" style="left:630.2px;top:185.2px;width:46.6px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="BestContact_Email" id="BestContact_Email" oscarDB=e$last#BestContact_Email data-carry="1" title="Best contact method: Email" readonly autocomplete="off" style="left:694.4px;top:184px;">
+<span class="hit" data-for="BestContact_Email" style="left:707.4px;top:185.2px;width:32.5px;height:13.1px;"></span>
+<input type="text" class="tx" name="pt_address" id="pt_address" oscarDB=address title="Street Address" data-fs="12" autocomplete="off" style="left:120.7px;top:200.3px;width:218.6px;height:17.7px;font-size:12px;">
+<input type="text" class="tx" name="pt_address2" id="pt_address2" title="Line 2" data-fs="12" autocomplete="off" style="left:341px;top:200.3px;width:147.3px;height:18.1px;font-size:12px;">
+<input type="text" class="tx" name="pt_city" id="pt_city" oscarDB=city title="City/Town" data-fs="12" autocomplete="off" style="left:490px;top:200.3px;width:103.4px;height:18.1px;font-size:12px;">
+<input type="text" class="tx" name="pt_province" id="pt_province" oscarDB=province title="Province" data-fs="12" autocomplete="off" style="left:595px;top:200.3px;width:72px;height:18.1px;font-size:12px;">
+<input type="text" class="tx" name="pt_postal" id="pt_postal" oscarDB=postal title="Postal code" data-fs="12" autocomplete="off" style="left:668.8px;top:200.3px;width:106.2px;height:18.1px;font-size:12px;">
+<input type="text" class="Xbox Radio" name="BirthSex_Female" id="BirthSex_Female" oscarDB=e$last#BirthSex_Female data-carry="1" title="Sex assigned at birth: Female" readonly autocomplete="off" style="left:188.1px;top:264.2px;">
+<span class="hit" data-for="BirthSex_Female" style="left:201.1px;top:265.9px;width:42.3px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="BirthSex_Male" id="BirthSex_Male" oscarDB=e$last#BirthSex_Male data-carry="1" title="Sex assigned at birth: Male" readonly autocomplete="off" style="left:281.3px;top:264.1px;">
+<span class="hit" data-for="BirthSex_Male" style="left:294.3px;top:265.9px;width:32.3px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="BirthSex_Intersex" id="BirthSex_Intersex" oscarDB=e$last#BirthSex_Intersex data-carry="1" title="Sex assigned at birth: Intersex" readonly autocomplete="off" style="left:368.2px;top:264.2px;">
+<span class="hit" data-for="BirthSex_Intersex" style="left:381.2px;top:265.9px;width:45.8px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="BirthSex_Unknown" id="BirthSex_Unknown" oscarDB=e$last#BirthSex_Unknown data-carry="1" title="Sex assigned at birth: Unknown" readonly autocomplete="off" style="left:457.9px;top:264.1px;">
+<span class="hit" data-for="BirthSex_Unknown" style="left:470.9px;top:265.9px;width:52.8px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="Pronouns_She" id="Pronouns_She" oscarDB=e$last#Pronouns_She data-carry="1" title="Pronouns: She" readonly autocomplete="off" style="left:188.2px;top:284.4px;">
+<span class="hit" data-for="Pronouns_She" style="left:201.2px;top:286px;width:46.4px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="Pronouns_He" id="Pronouns_He" oscarDB=e$last#Pronouns_He data-carry="1" title="Pronouns: He" readonly autocomplete="off" style="left:261.3px;top:284.3px;">
+<span class="hit" data-for="Pronouns_He" style="left:274.3px;top:286px;width:42.7px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="Pronouns_They" id="Pronouns_They" oscarDB=e$last#Pronouns_They data-carry="1" title="Pronouns: They" readonly autocomplete="off" style="left:333.3px;top:284.4px;">
+<span class="hit" data-for="Pronouns_They" style="left:346.3px;top:286px;width:59.3px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="Pronouns_Other" id="Pronouns_Other" oscarDB=e$last#Pronouns_Other data-carry="1" title="Pronouns: Other" readonly autocomplete="off" style="left:430.6px;top:283.8px;">
+<span class="hit" data-for="Pronouns_Other" style="left:443.6px;top:285.5px;width:38.6px;height:13.1px;"></span>
+<input type="text" class="tx" name="pronouns_other_text" id="pronouns_other_text" oscarDB=e$last#pronouns_other_text data-carry="1" title="Pronouns: other" data-fs="12" autocomplete="off" style="left:491.6px;top:282.2px;width:282.9px;height:17.7px;font-size:12px;">
+<input type="text" class="tx" name="pt_preferred_name" id="pt_preferred_name" oscarDB=e$last#pt_preferred_name data-carry="1" title="Preferred name" data-fs="11" autocomplete="off" style="left:125.8px;top:301.8px;width:649.2px;height:15.5px;font-size:11px;">
+<input type="text" class="Xbox Radio" name="Language_English" id="Language_English" oscarDB=e$last#Language_English data-carry="1" title="Preferred language: English" readonly autocomplete="off" style="left:188.2px;top:323.3px;">
+<span class="hit" data-for="Language_English" style="left:201.2px;top:325.1px;width:41.1px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="Language_French" id="Language_French" oscarDB=e$last#Language_French data-carry="1" title="Preferred language: French" readonly autocomplete="off" style="left:256px;top:323.4px;">
+<span class="hit" data-for="Language_French" style="left:269px;top:325.1px;width:38.5px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="Language_Other" id="Language_Other" oscarDB=e$last#Language_Other data-carry="1" title="Preferred language: Other" readonly autocomplete="off" style="left:323.8px;top:323.3px;">
+<span class="hit" data-for="Language_Other" style="left:336.8px;top:325.1px;width:108.8px;height:13.1px;"></span>
+<input type="text" class="tx" name="language_other_text" id="language_other_text" oscarDB=e$last#language_other_text data-carry="1" title="Preferred language: other" data-fs="12" autocomplete="off" style="left:446.6px;top:320.7px;width:149.9px;height:17.7px;font-size:12px;">
+<input type="text" class="Xbox" name="interpreter_required" id="interpreter_required" oscarDB=e$last#interpreter_required data-carry="1" title="Interpreter required" readonly autocomplete="off" style="left:602.3px;top:323.6px;">
+<span class="hit" data-for="interpreter_required" style="left:615.3px;top:325.3px;width:100.6px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="alt_contact" id="alt_contact" oscarDB=e$last#alt_contact data-carry="1" title="Alternate contact" readonly autocomplete="off" style="left:46.6px;top:343.1px;">
+<span class="hit" data-for="alt_contact" style="left:59.6px;top:344.8px;width:87.5px;height:13.1px;"></span>
+<input type="text" class="tx" name="alt_contact_name" id="alt_contact_name" oscarDB=e$last#alt_contact_name data-carry="1" title="Alternate contact name" data-fs="11" autocomplete="off" style="left:293.4px;top:341.6px;width:293.6px;height:15.2px;font-size:11px;">
+<input type="text" class="tx" name="alt_contact_relationship" id="alt_contact_relationship" oscarDB=e$last#alt_contact_relationship data-carry="1" title="Alternate contact relationship" data-fs="12" autocomplete="off" style="left:671.2px;top:340.5px;width:101.6px;height:17.7px;font-size:12px;">
+<input type="text" class="tx" name="alt_contact_phone" id="alt_contact_phone" oscarDB=e$last#alt_contact_phone data-carry="1" title="Alternate contact phone number" data-fs="11" autocomplete="off" style="left:341.8px;top:360.8px;width:433.3px;height:15.6px;font-size:11px;">
+<input type="text" class="Xbox Radio" name="AltBooking_Yes" id="AltBooking_Yes" oscarDB=e$last#AltBooking_Yes data-carry="1" title="Is Alternate Contact the appointment booking contact: Yes" readonly autocomplete="off" style="left:46.4px;top:398px;">
+<span class="hit" data-for="AltBooking_Yes" style="left:59.4px;top:399.7px;width:24.5px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="AltBooking_No" id="AltBooking_No" oscarDB=e$last#AltBooking_No data-carry="1" title="Is Alternate Contact the appointment booking contact: No" readonly autocomplete="off" style="left:99.2px;top:397.9px;">
+<span class="hit" data-for="AltBooking_No" style="left:112.2px;top:399.7px;width:20.7px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="unsafe_contact" id="unsafe_contact" oscarDB=e$last#unsafe_contact data-carry="1" title="Unsafe contact persons" readonly autocomplete="off" style="left:346.8px;top:382.1px;">
+<span class="hit" data-for="unsafe_contact" style="left:359.8px;top:383.9px;width:212.2px;height:13.1px;"></span>
+<input type="text" class="tx" name="unsafe_contact_text" id="unsafe_contact_text" oscarDB=e$last#unsafe_contact_text data-carry="1" title="Unsafe contact persons (do not speak with)" data-fs="12" autocomplete="off" style="left:575.1px;top:380.5px;width:199.9px;height:17.7px;font-size:12px;">
+<input type="text" class="Xbox" name="speak_patient_only" id="speak_patient_only" oscarDB=e$last#speak_patient_only data-carry="1" title="Only speak with patient directly" readonly autocomplete="off" style="left:346.8px;top:402.5px;">
+<span class="hit" data-for="speak_patient_only" style="left:359.8px;top:404.2px;width:156.4px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="acc_falls" id="acc_falls" oscarDB=e$last#acc_falls data-carry="1" title="Falls Risk" readonly autocomplete="off" style="left:46.8px;top:440.8px;">
+<span class="hit" data-for="acc_falls" style="left:59.8px;top:442.5px;width:49.6px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="acc_mobility" id="acc_mobility" oscarDB=e$last#acc_mobility data-carry="1" title="Mobility" readonly autocomplete="off" style="left:199.1px;top:440.8px;">
+<span class="hit" data-for="acc_mobility" style="left:212.1px;top:442.5px;width:46.9px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="acc_hearing" id="acc_hearing" oscarDB=e$last#acc_hearing data-carry="1" title="Hearing" readonly autocomplete="off" style="left:342.5px;top:440.8px;">
+<span class="hit" data-for="acc_hearing" style="left:355.5px;top:442.5px;width:44.6px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="acc_vision" id="acc_vision" oscarDB=e$last#acc_vision data-carry="1" title="Vision" readonly autocomplete="off" style="left:486.6px;top:440.8px;">
+<span class="hit" data-for="acc_vision" style="left:499.6px;top:442.5px;width:36.9px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="acc_other" id="acc_other" oscarDB=e$last#acc_other data-carry="1" title="Accessibility: other" readonly autocomplete="off" style="left:622.6px;top:440.8px;">
+<span class="hit" data-for="acc_other" style="left:635.6px;top:442.5px;width:35.7px;height:13.1px;"></span>
+<input type="text" class="tx" name="acc_details" id="acc_details" oscarDB=e$last#acc_details data-carry="1" title="Details of special considerations" data-fs="12" autocomplete="off" style="left:201.2px;top:459.1px;width:573.8px;height:17px;font-size:12px;">
+<input type="text" class="Xbox" name="psych_followed" id="psych_followed" title="Currently followed by a psychiatrist (within past 6 months)" readonly autocomplete="off" style="left:46.6px;top:503.8px;">
+<span class="hit" data-for="psych_followed" style="left:59.6px;top:505.5px;width:202.7px;height:13.1px;"></span>
+<input type="text" class="tx" name="psych_name" id="psych_name" title="Psychiatrist name" data-fs="12" autocomplete="off" style="left:405.2px;top:500.9px;width:369.8px;height:16.5px;font-size:12px;">
+<input type="text" class="tx" name="psych_phone" id="psych_phone" title="Psychiatrist Phone Number" data-fs="12" autocomplete="off" style="left:443.8px;top:520.6px;width:331.2px;height:16.5px;font-size:12px;">
+<input type="text" class="Xbox" name="mha_support" id="mha_support" title="Currently receiving support/treatment from any MHA organization/programs/ provider" readonly autocomplete="off" style="left:46.7px;top:542px;">
+<span class="hit" data-for="mha_support" style="left:59.7px;top:543.7px;width:206.9px;height:13.1px;"></span>
+<textarea class="tx" name="mha_support_text" id="mha_support_text" title="Current MHA support / treatment: please describe" data-fs="11" style="left:388.3px;top:540.7px;width:385.9px;height:28.9px;"></textarea>
+<input type="text" class="Xbox Radio" name="Priority_Routine" id="Priority_Routine" title="Requested Priority: Routine" readonly autocomplete="off" style="left:187.5px;top:596.1px;">
+<span class="hit" data-for="Priority_Routine" style="left:200.5px;top:597.9px;width:44.7px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="Priority_Urgent" id="Priority_Urgent" title="Requested Priority: Urgent" readonly autocomplete="off" style="left:259px;top:596.1px;">
+<span class="hit" data-for="Priority_Urgent" style="left:272px;top:597.9px;width:155.4px;height:13.1px;"></span>
+<input type="text" class="tx" name="priority_urgent_reason" id="priority_urgent_reason" title="Urgent (if urgent, provide reason)" data-fs="12" autocomplete="off" style="left:427.7px;top:593.9px;width:347px;height:17.7px;font-size:12px;">
+<input type="text" class="Xbox" name="child_youth" id="child_youth" title="Referral for child or youth (&lt;18 years)" readonly autocomplete="off" style="left:47.5px;top:618.2px;">
+<span class="hit" data-for="child_youth" style="left:60.5px;top:619.9px;width:178.1px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="cas_involved" id="cas_involved" title="Children&#8217;s Aid Society Involved" readonly autocomplete="off" style="left:47.5px;top:633.2px;">
+<span class="hit" data-for="cas_involved" style="left:60.5px;top:634.9px;width:146.7px;height:13.1px;"></span>
+<input type="text" class="tx" name="custody_status" id="custody_status" title="Custody Status (e.g. parents together, shared, sole, informal arrangements)" data-fs="11" autocomplete="off" style="left:306.7px;top:630.1px;width:468.3px;height:15.2px;font-size:11px;">
+<input type="text" class="Xbox" name="pregnant" id="pregnant" title="Currently pregnant or &lt;12 months post-partum" readonly autocomplete="off" style="left:46.9px;top:652.6px;">
+<span class="hit" data-for="pregnant" style="left:59.9px;top:654.7px;width:221.9px;height:13.1px;"></span>
+<input type="text" class="tx" name="pregnant_text" id="pregnant_text" title="Please describe (e.g. estimated delivery date, birth date, birth site)" data-fs="11" autocomplete="off" style="left:309.1px;top:664.2px;width:465.8px;height:14.7px;font-size:11px;">
+<input type="text" class="Xbox" name="recent_hosp" id="recent_hosp" title="Recent Hospitalization or ER Visit for this issue" readonly autocomplete="off" style="left:46.9px;top:685.3px;">
+<span class="hit" data-for="recent_hosp" style="left:59.9px;top:687.1px;width:217.4px;height:13.1px;"></span>
+<input type="text" class="tx" name="recent_hosp_text" id="recent_hosp_text" title="Please describe (e.g. date, reason for hospitalization)" data-fs="11" autocomplete="off" style="left:309.1px;top:697.4px;width:465.8px;height:14.7px;font-size:11px;">
+<input type="text" class="Xbox" name="con_anxiety" id="con_anxiety" title="Anxiety or Panic Symptoms" readonly autocomplete="off" style="left:46.8px;top:739.3px;">
+<span class="hit" data-for="con_anxiety" style="left:59.8px;top:741px;width:131.2px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_emotional" id="con_emotional" title="Emotional Dysregulation" readonly autocomplete="off" style="left:312.4px;top:737.1px;">
+<span class="hit" data-for="con_emotional" style="left:325.4px;top:738.7px;width:293.3px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_bipolar" id="con_bipolar" title="Bipolar / Mania Symptoms" readonly autocomplete="off" style="left:46.7px;top:758.7px;">
+<span class="hit" data-for="con_bipolar" style="left:59.7px;top:760.6px;width:128.9px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_depressive" id="con_depressive" title="Depressive Symptoms or Low Mood" readonly autocomplete="off" style="left:312.4px;top:757.3px;">
+<span class="hit" data-for="con_depressive" style="left:325.4px;top:759px;width:171px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_ocd" id="con_ocd" title="Obsessions or Compulsions" readonly autocomplete="off" style="left:46.9px;top:778.1px;">
+<span class="hit" data-for="con_ocd" style="left:59.9px;top:780.1px;width:131.6px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_coping" id="con_coping" title="Difficulty coping with life stressors" readonly autocomplete="off" style="left:312.4px;top:776.8px;">
+<span class="hit" data-for="con_coping" style="left:325.4px;top:778.5px;width:234.4px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_behav_addiction" id="con_behav_addiction" title="Behavioural Addictions" readonly autocomplete="off" style="left:46.8px;top:798.3px;">
+<span class="hit" data-for="con_behav_addiction" style="left:59.8px;top:799.9px;width:222.6px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_psychotic" id="con_psychotic" title="Psychotic Symptoms" readonly autocomplete="off" style="left:313.1px;top:796.2px;">
+<span class="hit" data-for="con_psychotic" style="left:326.1px;top:798px;width:264.7px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_first_episode" id="con_first_episode" title="First Episode of Psychosis" readonly autocomplete="off" style="left:313.2px;top:812.6px;">
+<span class="hit" data-for="con_first_episode" style="left:326.2px;top:814.3px;width:123.5px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_trauma" id="con_trauma" title="Trauma-Related Symptoms / PTSD" readonly autocomplete="off" style="left:46.7px;top:831.8px;">
+<span class="hit" data-for="con_trauma" style="left:59.7px;top:833.6px;width:188.6px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_personality" id="con_personality" title="Personality-Related concerns" readonly autocomplete="off" style="left:312.4px;top:829.9px;">
+<span class="hit" data-for="con_personality" style="left:325.4px;top:831.7px;width:399.6px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_dementia" id="con_dementia" title="Dementia-Related Behaviours" readonly autocomplete="off" style="left:46.8px;top:865.8px;">
+<span class="hit" data-for="con_dementia" style="left:59.8px;top:867.6px;width:143.6px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_substance" id="con_substance" title="Substance Use Concerns" readonly autocomplete="off" style="left:312.4px;top:863.9px;">
+<span class="hit" data-for="con_substance" style="left:325.4px;top:865.6px;width:162.5px;height:13.1px;"></span>
+<input type="text" class="tx" name="con_substance_text" id="con_substance_text" title="Substance Use Concerns (specify)" data-fs="12" autocomplete="off" style="left:490.4px;top:862.2px;width:284.6px;height:16.5px;font-size:12px;">
+<input type="text" class="Xbox" name="con_eating" id="con_eating" title="Eating Concerns" readonly autocomplete="off" style="left:46.9px;top:885.4px;">
+<span class="hit" data-for="con_eating" style="left:59.9px;top:887.1px;width:204.3px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="con_other" id="con_other" title="Other concern / indication" readonly autocomplete="off" style="left:46.9px;top:905.1px;">
+<span class="hit" data-for="con_other" style="left:59.9px;top:906.9px;width:110.4px;height:13.1px;"></span>
+<input type="text" class="tx" name="con_other_text" id="con_other_text" title="Other concern / indication (please specify)" data-fs="12" autocomplete="off" style="left:169.7px;top:901px;width:605.2px;height:17.1px;font-size:12px;">
+<!-- screen only: search the EMR specialist list for the psychiatrist, or empty the two boxes -->
+<div class="DoNotPrint" id="PsychTools" style="left:150px;top:518px;">
+<input type="button" class="sigBtn" id="PsychFindBtn" value="Find psychiatrist" style="display:none;" onclick="cioDocOpen();" title="Search the specialist list kept in the EMR and the care team in this chart">
+<input type="button" class="sigBtn" id="PsychClearBtn" value="Clear" style="display:none;" onclick="cioDocClear();" title="Empty the psychiatrist name and phone number and untick the box">
+</div>
+<div class="DoNotPrint" id="PsychPick" style="display:none;left:352px;top:540px;width:410px;">
+<input type="text" id="PsychFind" autocomplete="off" placeholder="Type a name or specialty" title="Search the specialist list">
+<input type="button" class="sigBtn" value="Close" onclick="cioDocClose();">
+<div id="PsychMsg" class="hint"></div>
+<div id="PsychList"></div>
+</div>
+</div>
+
+<!-- ======================= Reason for Referral, Services, Sections D, E, F ======================= -->
+<div id="page3" class="eformPage pgB">
+<img class="bg" id="BGImageB" src="${oscar_image_path}CIO_MHA_Referral_v2_1_Pg3.png" alt="">
+<textarea class="tx" name="reason_referral" id="reason_referral" title="Clinical Question / Goal(s) of Referral with Relevant History, Management and Investigations" data-fs="11" style="left:41.2px;top:119.8px;width:733.7px;height:66.4px;"></textarea>
+<input type="text" class="Xbox" name="svc_counselling" id="svc_counselling" title="Counselling / Psychotherapy Services" readonly autocomplete="off" style="left:46.6px;top:258.9px;">
+<span class="hit" data-for="svc_counselling" style="left:59.6px;top:260.6px;width:175.9px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_case_mgmt" id="svc_case_mgmt" title="Case Management" readonly autocomplete="off" style="left:292.9px;top:258.8px;">
+<span class="hit" data-for="svc_case_mgmt" style="left:305.9px;top:260.5px;width:93.4px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_housing" id="svc_housing" title="Supportive Housing" readonly autocomplete="off" style="left:538.1px;top:258.8px;">
+<span class="hit" data-for="svc_housing" style="left:551.1px;top:260.6px;width:97.3px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_oat" id="svc_oat" title="Stabilization on Opioid Agonist Therapy" readonly autocomplete="off" style="left:46.6px;top:279.1px;">
+<span class="hit" data-for="svc_oat" style="left:59.6px;top:280.9px;width:185.8px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_peer" id="svc_peer" title="Peer Support Services" readonly autocomplete="off" style="left:292.8px;top:279px;">
+<span class="hit" data-for="svc_peer" style="left:305.8px;top:280.7px;width:107.5px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_family" id="svc_family" title="Family Support Services" readonly autocomplete="off" style="left:538.1px;top:279.1px;">
+<span class="hit" data-for="svc_family" style="left:551.1px;top:280.9px;width:116.1px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_substance" id="svc_substance" title="Substance Use / Addiction Treatment" readonly autocomplete="off" style="left:46.6px;top:298.5px;">
+<span class="hit" data-for="svc_substance" style="left:59.6px;top:300.1px;width:176.7px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_withdrawal" id="svc_withdrawal" title="Withdrawal Management" readonly autocomplete="off" style="left:292.9px;top:298.6px;">
+<span class="hit" data-for="svc_withdrawal" style="left:305.9px;top:300.3px;width:125px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_court" id="svc_court" title="Court Support" readonly autocomplete="off" style="left:538.1px;top:298.5px;">
+<span class="hit" data-for="svc_court" style="left:551.1px;top:300.1px;width:73px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_bed_based" id="svc_bed_based" title="Bed-based Addiction Services" readonly autocomplete="off" style="left:46.5px;top:318.7px;">
+<span class="hit" data-for="svc_bed_based" style="left:59.5px;top:320.4px;width:374.5px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_psychiatry" id="svc_psychiatry" title="Psychiatry Consultation" readonly autocomplete="off" style="left:46.6px;top:338px;">
+<span class="hit" data-for="svc_psychiatry" style="left:59.6px;top:339.7px;width:214.2px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_psy_diagnostic" id="svc_psy_diagnostic" title="Diagnostic Clarification" readonly autocomplete="off" style="left:76.6px;top:352.9px;">
+<span class="hit" data-for="svc_psy_diagnostic" style="left:89.6px;top:354.6px;width:109.5px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_psy_medication" id="svc_psy_medication" title="Medication/Treatment Recommendations" readonly autocomplete="off" style="left:207.9px;top:352.8px;">
+<span class="hit" data-for="svc_psy_medication" style="left:220.9px;top:354.6px;width:195.1px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_psy_rtms" id="svc_psy_rtms" title="rTMS" readonly autocomplete="off" style="left:429.8px;top:352.8px;">
+<span class="hit" data-for="svc_psy_rtms" style="left:442.8px;top:354.6px;width:29.1px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_psy_ect" id="svc_psy_ect" title="ECT" readonly autocomplete="off" style="left:493.1px;top:352.8px;">
+<span class="hit" data-for="svc_psy_ect" style="left:506.1px;top:354.6px;width:21.9px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="svc_other" id="svc_other" title="Other Services" readonly autocomplete="off" style="left:46.6px;top:374.8px;">
+<span class="hit" data-for="svc_other" style="left:59.6px;top:376.5px;width:149.5px;height:13.1px;"></span>
+<input type="text" class="tx" name="svc_other_text" id="svc_other_text" title="Other services (please specify)" data-fs="12" autocomplete="off" style="left:43.9px;top:388.4px;width:731px;height:19px;font-size:12px;">
+<input type="text" class="Xbox" name="risk_others" id="risk_others" title="Possible Safety Concern to Others" readonly autocomplete="off" style="left:46.7px;top:436.1px;">
+<span class="hit" data-for="risk_others" style="left:59.7px;top:437.9px;width:317.8px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="risk_legal" id="risk_legal" title="Legal Involvement / Court Orders" readonly autocomplete="off" style="left:414.7px;top:433.7px;">
+<span class="hit" data-for="risk_legal" style="left:427.7px;top:435.4px;width:306.6px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="risk_suicidal" id="risk_suicidal" title="Suicidal Ideation or Attempt" readonly autocomplete="off" style="left:46.6px;top:470.3px;">
+<span class="hit" data-for="risk_suicidal" style="left:59.6px;top:472.1px;width:135.4px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="risk_selfharm" id="risk_selfharm" title="Self-Harm Behaviours" readonly autocomplete="off" style="left:231px;top:470.3px;">
+<span class="hit" data-for="risk_selfharm" style="left:244px;top:472.1px;width:106.7px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="risk_housing" id="risk_housing" title="Housing Instability" readonly autocomplete="off" style="left:415.4px;top:470.3px;">
+<span class="hit" data-for="risk_housing" style="left:428.4px;top:472.1px;width:92.4px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="risk_other" id="risk_other" title="Current risk: other" readonly autocomplete="off" style="left:598.9px;top:470.3px;">
+<span class="hit" data-for="risk_other" style="left:611.9px;top:472.1px;width:35.7px;height:13.1px;"></span>
+<textarea class="tx" name="risk_describe" id="risk_describe" title="Current risks: please describe" data-fs="11" style="left:43.6px;top:506.3px;width:731.2px;height:41.8px;"></textarea>
+<input type="text" class="Xbox" name="cpp_attached" id="cpp_attached" title="CPP attached" readonly autocomplete="off" style="left:47.5px;top:575.5px;">
+<span class="hit" data-for="cpp_attached" style="left:60.5px;top:577.9px;width:68.4px;height:11.8px;"></span>
+<textarea class="tx" name="pmh_text" id="pmh_text" title="Past medical / mental health history" data-fs="11" style="left:307.8px;top:593px;width:467px;height:30.7px;"></textarea>
+<input type="text" class="Xbox" name="pmh_attached" id="pmh_attached" title="Relevant medical history /notes attached" readonly autocomplete="off" style="left:46.6px;top:609.4px;">
+<span class="hit" data-for="pmh_attached" style="left:59.6px;top:611.1px;width:194.6px;height:13.1px;"></span>
+<textarea class="tx" name="meds_text" id="meds_text" title="Current medications (name, dose, frequency)" data-fs="11" style="left:307.8px;top:626.7px;width:467px;height:30.7px;"></textarea>
+<input type="text" class="Xbox" name="meds_attached" id="meds_attached" title="Medication list attached" readonly autocomplete="off" style="left:46.6px;top:643.1px;">
+<span class="hit" data-for="meds_attached" style="left:59.6px;top:644.9px;width:67px;height:13.1px;"></span>
+<input type="text" class="tx" name="ref_name" id="ref_name" oscarDB=current_user_fname_lname title="Referring provider name" data-fs="12" autocomplete="off" style="left:78.9px;top:682.8px;width:206px;height:17.7px;font-size:12px;">
+<input type="text" class="Xbox Radio" name="Role_PCP" id="Role_PCP" title="Role: PCP" readonly autocomplete="off" style="left:319.1px;top:685.5px;">
+<span class="hit" data-for="Role_PCP" style="left:332.1px;top:687.3px;width:133.1px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="Role_Other" id="Role_Other" title="Role: Other" readonly autocomplete="off" style="left:502.4px;top:684.7px;">
+<span class="hit" data-for="Role_Other" style="left:515.4px;top:686.5px;width:38.6px;height:13.1px;"></span>
+<input type="text" class="tx" name="role_other_text" id="role_other_text" title="Role: other" data-fs="12" autocomplete="off" style="left:558.5px;top:683.4px;width:216.4px;height:16.4px;font-size:12px;">
+<input type="text" class="tx" name="ref_phone" id="ref_phone" oscarDB=clinic_phone title="Referring provider phone" data-fs="12" autocomplete="off" style="left:80.8px;top:702.8px;width:203.7px;height:17.7px;font-size:12px;">
+<input type="text" class="tx" name="ref_fax" id="ref_fax" oscarDB=clinic_fax title="Referring provider fax" data-fs="12" autocomplete="off" style="left:317.3px;top:702.6px;width:203.8px;height:17.7px;font-size:12px;">
+<input type="text" class="tx" name="ref_billing" id="ref_billing" oscarDB=current_user_ohip_no title="Billing number" data-fs="11" autocomplete="off" style="left:581.4px;top:703.1px;width:192.5px;height:15.7px;font-size:11px;">
+<input type="text" class="tx" name="ref_address" id="ref_address" oscarDB=clinic_addressLine title="Referring provider street address" data-fs="12" autocomplete="off" style="left:120.4px;top:721.9px;width:218.6px;height:17.7px;font-size:12px;">
+<input type="text" class="tx" name="ref_address2" id="ref_address2" title="Referring provider address line 2" data-fs="12" autocomplete="off" style="left:341px;top:722px;width:147.3px;height:18.1px;font-size:12px;">
+<input type="text" class="tx" name="ref_city" id="ref_city" oscarDB=clinic_city title="Referring provider city/town" data-fs="12" autocomplete="off" style="left:490px;top:722px;width:102.7px;height:18.1px;font-size:12px;">
+<input type="text" class="tx" name="ref_province" id="ref_province" oscarDB=clinic_province title="Referring provider province" data-fs="12" autocomplete="off" style="left:595px;top:722px;width:72px;height:18.1px;font-size:12px;">
+<input type="text" class="tx" name="ref_postal" id="ref_postal" oscarDB=clinic_postal title="Referring provider postal code" data-fs="12" autocomplete="off" style="left:668.8px;top:722px;width:106.2px;height:18.1px;font-size:12px;">
+<input type="text" class="tx" name="pcp_name" id="pcp_name" oscarDB=doctor title="Primary care provider name" data-fs="12" autocomplete="off" style="left:101.4px;top:762.1px;width:183.2px;height:16.9px;font-size:12px;">
+<input type="text" class="Xbox" name="pcp_same" id="pcp_same" title="PCP same as referring provider" readonly autocomplete="off" style="left:292.7px;top:763.9px;">
+<span class="hit" data-for="pcp_same" style="left:305.7px;top:765.6px;width:148px;height:13.1px;"></span>
+<input type="text" class="Xbox" name="pcp_none" id="pcp_none" title="Patient does NOT have a PCP" readonly autocomplete="off" style="left:537.9px;top:764.4px;">
+<span class="hit" data-for="pcp_none" style="left:550.9px;top:766.1px;width:139.7px;height:13.1px;"></span>
+<textarea class="tx" name="consent_notes" id="consent_notes" title="Consent notes (optional)" data-fs="11" style="left:51.6px;top:806.2px;width:698px;height:59px;"></textarea>
+<input type="text" class="tx" name="sig_date" id="sig_date" oscarDB=today title="Date signed" data-fs="12" autocomplete="off" style="left:542.6px;top:914.3px;width:227.3px;height:18.4px;font-size:12px;">
+<!-- signature: provider stamp, drawn signature or typed line, above the printed word SIGNATURE -->
+<div class="ov" id="SigBox" style="left:48px;top:871px;width:295px;height:64px;">
+<img id="StampSignature" alt="" style="display:none;" onload="cioSigStampLoaded();" onerror="cioSigStampError();">
+<img id="DrawnSignature" alt="" style="display:none;">
+</div>
+<input type="text" class="tx sigTyped" name="sig_typed" id="sig_typed" title="Typed signature" data-fs="15" autocomplete="off" style="display:none;left:48px;top:907px;width:295px;height:26px;font-size:15px;">
+<div class="DoNotPrint" id="SigTools" style="left:352px;top:882px;width:186px;">
+Signature:<br>
+<input type="button" class="sigBtn" id="SigBtnStamp" value="Stamp" onclick="cioSigSet(&quot;stamp&quot;);" title="Use the signature stamp on file for the provider">
+<input type="button" class="sigBtn" id="SigBtnDraw" value="Draw" onclick="cioSigSet(&quot;draw&quot;);" title="Sign with the mouse, a finger or a stylus">
+<input type="button" class="sigBtn" id="SigBtnType" value="Type" onclick="cioSigSet(&quot;typed&quot;);" title="Electronically signed by ...">
+<input type="button" class="sigBtn" id="SigBtnNone" value="None" onclick="cioSigSet(&quot;&quot;);" title="Leave blank and sign the printed copy">
+<span id="SigMsg"></span>
+</div>
+<div class="DoNotPrint" id="SigPadBox" style="display:none;left:48px;top:690px;">
+<b>Sign in the box</b> with the mouse, a finger or a stylus.
+<canvas id="SigPad" width="900" height="225"></canvas>
+<input type="button" value="Use this signature" onclick="cioPadDone();">
+<input type="button" value="Clear" onclick="cioPadClear();">
+<input type="button" value="Cancel" onclick="cioPadCancel();">
+</div>
+</div>
+
+<!-- ======================= Section G: Additional Eating Disorders Questions ======================= -->
+<div id="page4" class="eformPage pgG" style="page-break-after:auto;">
+<img class="bg" id="BGImageG" src="${oscar_image_path}CIO_MHA_Referral_v2_1_Pg4.png" alt="">
+<input type="text" class="Xbox Radio" name="EDTreatment_Yes" id="EDTreatment_Yes" title="Previously received eating disorders treatment: Yes" readonly autocomplete="off" style="left:257.6px;top:116.2px;">
+<span class="hit" data-for="EDTreatment_Yes" style="left:270.6px;top:117.5px;width:23.8px;height:13.1px;"></span>
+<input type="text" class="Xbox Radio" name="EDTreatment_No" id="EDTreatment_No" title="Previously received eating disorders treatment: No" readonly autocomplete="off" style="left:310.6px;top:116.2px;">
+<span class="hit" data-for="EDTreatment_No" style="left:323.6px;top:117.5px;width:20.6px;height:13.1px;"></span>
+<textarea class="tx" name="ed_treatment_text" id="ed_treatment_text" title="Previous eating disorders treatment: program name and date" data-fs="11" style="left:41.2px;top:143.2px;width:733.7px;height:27px;"></textarea>
+<input type="text" class="tx" name="ed_weight" id="ed_weight" title="Current Weight (kgs)" data-fs="12" autocomplete="off" style="left:149.3px;top:175.1px;width:256.8px;height:21px;font-size:12px;">
+<input type="text" class="tx" name="ed_height" id="ed_height" title="Current Height (cm)" data-fs="12" autocomplete="off" style="left:510.7px;top:172.8px;width:264.1px;height:21px;font-size:12px;">
+<input type="text" class="tx" name="ed_bmi" id="ed_bmi" title="BMI (calculated from weight and height; can be typed over)" data-fs="12" autocomplete="off" style="left:73.6px;top:211px;width:332.1px;height:21px;font-size:12px;">
+<input type="text" class="tx" name="ed_lowest_weight" id="ed_lowest_weight" title="Lowest Weight (kgs)" data-fs="12" autocomplete="off" style="left:509.5px;top:209.5px;width:265.4px;height:20.9px;font-size:12px;">
+<input type="text" class="tx" name="ed_heart_rate" id="ed_heart_rate" title="Heart Rate" data-fs="12" autocomplete="off" style="left:104px;top:246.6px;width:302.4px;height:20.9px;font-size:12px;">
+<input type="text" class="tx" name="ed_reading_date" id="ed_reading_date" title="Date of Reading (HR/BP)" data-fs="12" autocomplete="off" style="left:533px;top:246px;width:241.3px;height:20.9px;font-size:12px;">
+<input type="text" class="tx" name="ed_bp" id="ed_bp" title="Blood Pressure" data-fs="12" autocomplete="off" style="left:126.3px;top:282.2px;width:280.1px;height:20.9px;font-size:12px;">
+<input type="text" class="tx" name="ed_lmp" id="ed_lmp" title="Date of LMP" data-fs="12" autocomplete="off" style="left:482.8px;top:281.2px;width:291.9px;height:20.9px;font-size:12px;">
+<input type="text" class="Xbox" name="wcm_restrict" id="wcm_restrict" title="Food Intake Restrictions" readonly autocomplete="off" style="left:46.8px;top:358.9px;">
+<span class="hit" data-for="wcm_restrict" style="left:59.8px;top:360.6px;width:118px;height:13.1px;"></span>
+<input type="text" class="tx" name="wcm_restrict_text" id="wcm_restrict_text" title="Food Intake Restrictions Please describe" data-fs="12" autocomplete="off" style="left:409.1px;top:356.4px;width:365.9px;height:18px;font-size:12px;">
+<input type="text" class="Xbox" name="wcm_binge" id="wcm_binge" title="Binge Eating" readonly autocomplete="off" style="left:46.9px;top:378.2px;">
+<span class="hit" data-for="wcm_binge" style="left:59.9px;top:379.9px;width:65px;height:13.1px;"></span>
+<input type="text" class="tx" name="wcm_binge_text" id="wcm_binge_text" title="Binge Eating Please describe" data-fs="12" autocomplete="off" style="left:409.1px;top:376px;width:365.9px;height:18.1px;font-size:12px;">
+<input type="text" class="Xbox" name="wcm_vomit" id="wcm_vomit" title="Induced Vomiting" readonly autocomplete="off" style="left:46.9px;top:398.2px;">
+<span class="hit" data-for="wcm_vomit" style="left:59.9px;top:399.9px;width:88.3px;height:13.1px;"></span>
+<input type="text" class="tx" name="wcm_vomit_text" id="wcm_vomit_text" title="Induced Vomiting Please describe" data-fs="12" autocomplete="off" style="left:409.1px;top:395.7px;width:365.9px;height:18.1px;font-size:12px;">
+<input type="text" class="Xbox" name="wcm_laxative" id="wcm_laxative" title="Laxative Use" readonly autocomplete="off" style="left:46.9px;top:418.1px;">
+<span class="hit" data-for="wcm_laxative" style="left:59.9px;top:419.8px;width:65.7px;height:13.1px;"></span>
+<input type="text" class="tx" name="wcm_laxative_text" id="wcm_laxative_text" title="Laxative Use Please describe" data-fs="12" autocomplete="off" style="left:409.1px;top:415.4px;width:365.9px;height:18px;font-size:12px;">
+<input type="text" class="Xbox" name="wcm_exercise" id="wcm_exercise" title="Exercise Quantity (per week)" readonly autocomplete="off" style="left:46.9px;top:437.4px;">
+<span class="hit" data-for="wcm_exercise" style="left:59.9px;top:439.1px;width:138.7px;height:13.1px;"></span>
+<input type="text" class="tx" name="wcm_exercise_text" id="wcm_exercise_text" title="Exercise Quantity (per week) Please describe" data-fs="12" autocomplete="off" style="left:409.1px;top:435px;width:365.9px;height:18.1px;font-size:12px;">
+<input type="text" class="Xbox" name="wcm_chew" id="wcm_chew" title="Chewing and Spitting" readonly autocomplete="off" style="left:46.9px;top:457.4px;">
+<span class="hit" data-for="wcm_chew" style="left:59.9px;top:459px;width:104.4px;height:13.1px;"></span>
+<input type="text" class="tx" name="wcm_chew_text" id="wcm_chew_text" title="Chewing and Spitting Please describe" data-fs="12" autocomplete="off" style="left:409.1px;top:454.7px;width:365.9px;height:18.1px;font-size:12px;">
+<input type="text" class="Xbox" name="wcm_dietpills" id="wcm_dietpills" title="Diet Pills" readonly autocomplete="off" style="left:46.9px;top:476.6px;">
+<span class="hit" data-for="wcm_dietpills" style="left:59.9px;top:478.3px;width:48.2px;height:13.1px;"></span>
+<input type="text" class="tx" name="wcm_dietpills_text" id="wcm_dietpills_text" title="Diet Pills Please describe" data-fs="12" autocomplete="off" style="left:409.1px;top:474.4px;width:365.9px;height:18px;font-size:12px;">
+<input type="text" class="Xbox" name="wcm_other" id="wcm_other" title="Other weight control method" readonly autocomplete="off" style="left:47px;top:494.3px;">
+<span class="hit" data-for="wcm_other" style="left:60px;top:496.1px;width:35.7px;height:13.1px;"></span>
+<input type="text" class="tx" name="wcm_other_text" id="wcm_other_text" title="Other Please describe" data-fs="12" autocomplete="off" style="left:409.1px;top:494px;width:365.9px;height:18.1px;font-size:12px;">
+</div>
+
+<!-- ======================= screen only: subject and buttons ======================= -->
+<div class="DoNotPrint" id="BottomButtons">
+	Subject: <input name="subject" id="subject" size="50" type="text" title="Shown in the list of eForms saved in the chart">
+	<br><br>
+	<input value="Submit" name="SubmitButton" id="SubmitButton" type="submit">
+	<input value="Print" name="PrintButton" id="PrintButton" type="button" onclick="formPrint();">
+	<input value="Reset" name="ResetButton" id="ResetButton" type="button" onclick="return cioReset();">
+	<div class="credit">
+		CIO MHA Standardized Referral Form (digital fillable v2.1, Aug 17 2026) is published by Ontario Health; the form content is unchanged.
+		eForm for OSCAR 19 and CARLOS EMR, December 2026. Verify the hub phone and fax numbers against the current Ontario Health form before sending.
+	</div>
+</div>
+
+</form>
+</body>
+</html>

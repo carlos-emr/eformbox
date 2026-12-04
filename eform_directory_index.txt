@@ -2426,6 +2426,8 @@
 ./ON_Ontario/Clinical_Specialty_Forms/Mental_Health/London_Health_Sciences/lhsc-mental-health-and-addictions-urgent-consultation
 ./ON_Ontario/Clinical_Specialty_Forms/Mental_Health/London_Health_Sciences/lhsc-mental-health-and-addictions-urgent-consultation/LHSC_MHA_Urgent_2023
 ./ON_Ontario/Clinical_Specialty_Forms/Mental_Health/Provincial_Forms
+./ON_Ontario/Clinical_Specialty_Forms/Mental_Health/Provincial_Forms/cio-mha-standardized-referral-form-ontario-health-2026
+./ON_Ontario/Clinical_Specialty_Forms/Mental_Health/Provincial_Forms/cio-mha-standardized-referral-form-ontario-health-2026/CIO_MHA_Standardized_Referral_2026
 ./ON_Ontario/Clinical_Specialty_Forms/Mental_Health/Provincial_Forms/mental-health-addictions-outpatient-clinic-referral-humber-river-hospital
 ./ON_Ontario/Clinical_Specialty_Forms/Mental_Health/Provincial_Forms/mental-health-addictions-outpatient-clinic-referral-humber-river-hospital/MH_Addictions_Clinic_Referral_Humber_2021
 ./ON_Ontario/Clinical_Specialty_Forms/Mental_Health/Scarborough_Health_Network
